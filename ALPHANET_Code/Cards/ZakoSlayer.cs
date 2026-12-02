@@ -1,4 +1,5 @@
 using ALPHANET.Characters;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -43,6 +44,7 @@ public sealed class ZakoSlayer : ModCardTemplate
             "EnemyIntentDmg",
             ctx => 
             {
+                if (!CombatManager.Instance.IsInProgress || ctx.CombatState == null) return 0m;
                 var target = ctx.Target ?? ctx.CombatState?.HittableEnemies.FirstOrDefault();
                 var owner = ctx.Card?.Owner;
                 return (target != null && owner != null) ? GetEnemyIntentTotalDamage(target, owner) : 0m;
@@ -79,12 +81,12 @@ public sealed class ZakoSlayer : ModCardTemplate
         // 3. 拼刀判定：只有当【即将造成的攻击伤害 > 该敌人本回合意图伤害】时，才造成伤害并获得格挡！
         if (myAttackDamage > enemyIntentDamage)
         {
+            await CreatureCmd.GainBlock(player.Creature, DynamicVars.Block, cardPlay);
+
             await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
                 .FromCard(this, cardPlay)
                 .Targeting(target)
                 .Execute(choiceContext);
-
-            await CreatureCmd.GainBlock(player.Creature, DynamicVars.Block, cardPlay);
         }
     }
 

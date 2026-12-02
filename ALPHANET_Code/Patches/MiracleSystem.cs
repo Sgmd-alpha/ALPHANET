@@ -71,62 +71,58 @@ public static int GetMiracleTriggerCount(Creature? creature)
 /// 参数：(choiceContext, card, cardPlay, hpLost)  
 /// </summary>  
 public static event Func<PlayerChoiceContext, CardModel, CardPlay, int, Task>? OnMiracleTriggered;  
+// =========================================================  
+// 1. 允许能量不足时打出奇迹卡（严格遵守凡庸等 BlockedByHook 限制）  
+// =========================================================  
+[HarmonyPatch(typeof(CardModel), nameof(CardModel.CanPlay),  
+    [typeof(UnplayableReason), typeof(AbstractModel)],  
+    [ArgumentType.Out, ArgumentType.Out])]  
+[HarmonyPostfix]  
+public static void RepulsionPlayableWithArgs(
+    CardModel __instance, 
+    ref bool __result, 
+    ref UnplayableReason reason, 
+    ref AbstractModel? preventer)  
+{  
+    if (__instance?.Tags == null || !__instance.Tags.Contains(ALPHANETTags.Miracle)) 
+        return;
 
-// =========================================================  
-// 1. 允许能量不足时打出奇迹卡  
-// =========================================================  
-// =========================================================  
-    // 1. 允许能量不足时打出奇迹卡（严格遵守凡庸等 BlockedByHook 限制）  
-    // =========================================================  
-    [HarmonyPatch(typeof(CardModel), nameof(CardModel.CanPlay),  
-        [typeof(UnplayableReason), typeof(AbstractModel)],  
-        [ArgumentType.Out, ArgumentType.Out])]  
-    [HarmonyPostfix]  
-    public static void RepulsionPlayableWithArgs(
-        CardModel __instance, 
-        ref bool __result, 
-        ref UnplayableReason reason, 
-        ref AbstractModel? preventer)  
+    if (!__result && (reason & UnplayableReason.EnergyCostTooHigh) != 0)  
     {  
-        if (__instance?.Tags == null || !__instance.Tags.Contains(ALPHANETTags.Miracle)) 
-            return;
+        // 1. 剥离“能量不足”这一项原因
+        UnplayableReason remainingReasons = reason & ~UnplayableReason.EnergyCostTooHigh;
 
-        if (!__result && (reason & UnplayableReason.EnergyCostTooHigh) != 0)  
-        {  
-            // 1. 剥离“能量不足”这一项原因
-            UnplayableReason remainingReasons = reason & ~UnplayableReason.EnergyCostTooHigh;
-
-            // 2. 如果官方的 CanPlay 在检测到能量不足时提前 return 了（还没来得及跑后面的凡庸 Hook 检查），
-            //    我们在这里主动补跑一次 Hook.ShouldPlay 检查，绝不让奇迹卡绕过凡庸！
-            if (remainingReasons == UnplayableReason.None && __instance.CombatState != null)
+        // 2. 如果官方的 CanPlay 在检测到能量不足时提前 return 了（还没来得及跑后面的凡庸 Hook 检查），
+        //    我们在这里主动补跑一次 Hook.ShouldPlay 检查，绝不让奇迹卡绕过凡庸！
+        if (remainingReasons == UnplayableReason.None && __instance.CombatState != null)
+        {
+            if (!Hook.ShouldPlay(__instance.CombatState, __instance, out AbstractModel? hookPreventer, AutoPlayType.None))
             {
-                if (!Hook.ShouldPlay(__instance.CombatState, __instance, out AbstractModel? hookPreventer, AutoPlayType.None))
-                {
-                    remainingReasons |= UnplayableReason.BlockedByHook;
-                    preventer = hookPreventer;
-                }
+                remainingReasons |= UnplayableReason.BlockedByHook;
+                preventer = hookPreventer;
             }
+        }
 
-            // 3. 只有当剥离能量不足、且通过了凡庸等所有 Hook 检查后，才真正允许打出！
-            reason = remainingReasons;
-            if (reason == UnplayableReason.None)
-            {
-                __result = true;
-            }
-        }  
+        // 3. 只有当剥离能量不足、且通过了凡庸等所有 Hook 检查后，才真正允许打出！
+        reason = remainingReasons;
+        if (reason == UnplayableReason.None)
+        {
+            __result = true;
+        }
     }  
+}  
 
-    [HarmonyPatch(typeof(CardModel), nameof(CardModel.CanPlay), [])]  
-    [HarmonyPostfix]  
-    public static void RepulsionPlayableNoArgs(CardModel __instance, ref bool __result)  
+[HarmonyPatch(typeof(CardModel), nameof(CardModel.CanPlay), [])]  
+[HarmonyPostfix]  
+public static void RepulsionPlayableNoArgs(CardModel __instance, ref bool __result)  
+{  
+    // 直接复用带参的 CanPlay 逻辑，彻底消灭两边判定不一致导致的越狱打出 Bug！
+    if (!__result && __instance?.Tags != null && __instance.Tags.Contains(ALPHANETTags.Miracle))  
     {  
-        // 直接复用带参的 CanPlay 逻辑，彻底消灭两边判定不一致导致的越狱打出 Bug！
-        if (!__result && __instance?.Tags != null && __instance.Tags.Contains(ALPHANETTags.Miracle))  
-        {  
-            __result = __instance.CanPlay(out _, out _);
-        }  
-    }
-    
+        __result = __instance.CanPlay(out _, out _);
+    }  
+}
+
 // =========================================================  
 // 2. 拦截扣费瞬间：记录能量差额（红光触发）或 0 费打出（金光触发）  
 // =========================================================  

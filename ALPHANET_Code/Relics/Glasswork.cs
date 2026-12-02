@@ -23,7 +23,9 @@ public sealed class Glasswork : ModRelicTemplate
     public override RelicRarity Rarity => RelicRarity.Uncommon;
 
     public override RelicAssetProfile AssetProfile => new(
-        IconPath: $"{Entry.ResPath}/images/relics/{GetType().Name}.png"
+        IconPath: $"{Entry.ResPath}/images/relics/{GetType().Name}.png",
+        IconOutlinePath: $"{Entry.ResPath}/images/relics/{GetType().Name}.png",
+        BigIconPath: $"{Entry.ResPath}/images/relics/{GetType().Name}.png"
     );
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>

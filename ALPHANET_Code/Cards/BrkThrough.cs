@@ -62,18 +62,21 @@ public sealed class BrkThrough : ModCardTemplate
         );
     }
 
-    public override async Task AfterCardPlayed(
+    public override async Task AfterCardPlayedLate(
         PlayerChoiceContext choiceContext,
         CardPlay cardPlay)
     {
-        // 确保是这张牌自己的出牌事件
         if (cardPlay.Card != this)
             return;
 
-        // 复制品 B：在附魔触发之后生成
-        CardModel card = CreateClone();
+        var player = Owner!;
+        CardModel copy = CreateClone();
+
+        //if (copy.Enchantment is { Status: EnchantmentStatus.Disabled })
+            //CardCmd.ClearEnchantment(copy);
+
         CardCmd.PreviewCardPileAdd(
-            await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Discard, Owner!),
+            await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Discard, player),
             1f
         );
     }

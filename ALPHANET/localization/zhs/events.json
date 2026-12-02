@@ -1,5 +1,85 @@
 {
     "COLORFUL_PHILOSOPHERS.pages.INITIAL.options.ALPHANET.title": "深紫色",
-    "COLORFUL_PHILOSOPHERS.pages.INITIAL.options.ALPHANET.description": "获得[blue]{Cards}[/blue]张诺奥瑟的卡牌。"
+    "COLORFUL_PHILOSOPHERS.pages.INITIAL.options.ALPHANET.description": "获得[blue]{Cards}[/blue]张诺奥瑟的卡牌。",
+
+
+
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.title": "战个未来",
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.INITIAL.description": "一位商人在这种地方开了店铺，真是令人意外。\n\n也不完全如此。海底的章鱼还会吹笛子呢，你想。",
+
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.INITIAL.options.BUY_GOODS.title": "购买商品",
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.INITIAL.options.BUY_GOODS.description": "将1张[red]{Curse}[/red]加入你的[gold]牌组[/gold]。从3件随机[gold]商店遗物[/gold]中选择1件获得。",
+
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.INITIAL.options.BROWSE_SHELVES.title": "查看货架",
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.INITIAL.options.BROWSE_SHELVES.description": "花费[gold]{ShelfGold}[/gold]金币。获得一次卡牌奖励，所有卡牌带有[purple]{Enchantment}[/purple]。",
+
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.INITIAL.options.STORE_HEIST.title": "小卖部豪劫",
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.INITIAL.options.STORE_HEIST.description": "获得[gold]{HeistGold}[/gold]金币。",
+
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.PICK_RELIC.description": "“那要不就……”商人说。\n\n好像串了，至少带了。",
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.PICK_RELIC.options.RELIC_0.title": "{Relic0}",
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.PICK_RELIC.options.RELIC_0.description": "获得[gold]{Relic0}[/gold]。",
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.PICK_RELIC.options.RELIC_1.title": "{Relic1}",
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.PICK_RELIC.options.RELIC_1.description": "获得[gold]{Relic1}[/gold]。",
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.PICK_RELIC.options.RELIC_2.title": "{Relic2}",
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.PICK_RELIC.options.RELIC_2.description": "获得[gold]{Relic2}[/gold]。",
+
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.PICK_RELIC_DONE.description": "你挑走了最顺眼的那件商品，签下的欠条被商人小心地折进怀里。",
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.BROWSE_SHELVES.description": "“不知道这些是否适合我的这套改造，也不知你对这些牌是否满意？”他说。",
+    "ALPHANET_EVENT_BET_ON_THE_FUTURE.pages.STORE_HEIST.description": "“哎呀，和气生财嘛。我投降，这些钱都给你。”\n\n你获得了一些金币。",
+
+
+    
+
+
+
+
+
+    "ALPHANET_EVENT_PROTEIN_PLATTER.title": "蛋白质拼盘",
+    "ALPHANET_EVENT_PROTEIN_PLATTER.pages.INITIAL.description": "一个系着脏围裙的怪人正蹲在一张[green]巨大的芭蕉叶[/green]前，朝你热情招手。叶子上整齐码着几条仍在[jitter][red]微微抽搐[/red][/jitter]的[purple]虫子[/purple]。\n\n“新鲜出炉的[gold]蛋白质拼盘[/gold]！原汁原味！”\n\n见你停下脚步，这人自豪地拍了拍胸脯，指着其中最[aqua]肥硕[/aqua]的一条：“尝尝这个？刚抓的，[gold]残杀333.33足虫[/gold]。”",
+
+    "ALPHANET_EVENT_PROTEIN_PLATTER.pages.INITIAL.options.TASTE.title": "浅尝辄止",
+    "ALPHANET_EVENT_PROTEIN_PLATTER.pages.INITIAL.options.TASTE.description": "获得[blue]{TasteGold}[/blue][gold]金币[/gold]。失去[red]{TasteHp}[/red]点生命。",
+
+    "ALPHANET_EVENT_PROTEIN_PLATTER.pages.INITIAL.options.FEAST.title": "大快朵颐",
+    "ALPHANET_EVENT_PROTEIN_PLATTER.pages.INITIAL.options.FEAST.description": "获得一瓶[blue]{Potion}[/blue]。你的生命值变为[red]1[/red]。",
+
+    "ALPHANET_EVENT_PROTEIN_PLATTER.pages.INITIAL.options.REFUSE.title": "拒绝",
+    "ALPHANET_EVENT_PROTEIN_PLATTER.pages.INITIAL.options.REFUSE.description": "获得[green]{RefuseMaxHp}[/green]点最大生命。",
+
+    "ALPHANET_EVENT_PROTEIN_PLATTER.pages.TASTE.description": "你捏着鼻子咽下一小段，胃里瞬间翻江倒海。这东西是[jitter][red]活的[/red][/jitter]。\n\n“好胆识！面不改色！”这人激动地鼓起掌，往你手里塞了一袋沉甸甸的金币，“这是给美食家的[gold]勇气嘉奖[/gold]！”",
+    "ALPHANET_EVENT_PROTEIN_PLATTER.pages.FEAST.description": "你如同[gold]野外求生节目主持人[/gold]一般把整个“拼盘”一扫而空。你感觉自己在享用某种[jitter][purple]深渊料理[/purple][/jitter]。\n\n“知音！真正的知音！”这人感动得热泪盈眶，从兜里掏出一瓶药水：“拿着，这是我专门备着的[blue]急救药[/blue]。”",
+    "ALPHANET_EVENT_PROTEIN_PLATTER.pages.REFUSE.description": "“蜈蚣和蚰蜒确实算小众风味——看来下次得改抓些符合大众胃口的虫子，比如说蟑螂。”这人遗憾地叹了口气，“不过没关系。”\n\n他递过来一个沾着糖霜的[gold]甜甜圈[/gold]。它看起来……确实就是个再正常不过的甜甜圈。\n\n你吃下了甜甜圈，真是太好吃了！你的最大生命值增加了。",
+
+
+
+
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.title": "特性单元下载器",
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.description": "你发现了一个公开的[aqua]下载装置[/aqua]，可以通过它[sine][gold]免费[/gold][/sine]且[sine][gold]高速[/gold][/sine]地获得几个基础的架构特性单元。机器屏幕上写着「[blue]ISO[/blue]」三个字母，或者说，「灵魂管理办」。\n\n这就是开源精神吗……你不禁感叹。",
+
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.options.ARCH_B.title": "B架构",
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.options.ARCH_B.description": "将一张[gold]{CardB}[/gold]加入你的牌组。",
+
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.options.ARCH_S.title": "S架构",
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.options.ARCH_S.description": "将一张[gold]{CardS}[/gold]加入你的牌组。",
+
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.options.ARCH_V.title": "V架构",
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.options.ARCH_V.description": "将一张[gold]{CardV}[/gold]加入你的牌组。",
+
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.options.ARCH_H.title": "H架构",
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.options.ARCH_H.description": "将一张[gold]{CardH}[/gold]加入你的牌组。",
+
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.options.ARCH_T.title": "T架构",
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.options.ARCH_T.description": "将一张[gold]{CardT}[/gold]加入你的牌组。",
+
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.options.ARCH_R.title": "R架构",
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.options.ARCH_R.description": "将一张[gold]{CardR}[/gold]加入你的牌组。",
+    
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.options.SKIP.title": "跳过",
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.options.SKIP.description": "什么也不做，直接离开。",
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.SKIP.description": "你坚信[gold]删牌大于一切[/gold]。谁往你的牌组里塞牌，谁就是你的敌人。你毫不犹豫地转头就走。",
+
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.DONE.description": "指定的特性单元已加入你的牌组。这都是架构师们的心血与遗产，尽管使用它们或许需要一点小小的代价。"
+
 
 }

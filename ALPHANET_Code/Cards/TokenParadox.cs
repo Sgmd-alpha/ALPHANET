@@ -88,14 +88,12 @@ public sealed class TokenParadox : ModCardTemplate
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target, "cardPlay.Target");
 
-        // 1. 造成伤害（若为本回合第一张牌，ModifyDamageMultiplicative 会自动将其乘以 1.5）
+        await CreatureCmd.GainBlock(Owner!.Creature, DynamicVars.Block, cardPlay);
+
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, cardPlay)
             .Targeting(cardPlay.Target)
             .Execute(choiceContext);
-
-        // 2. 获得格挡（若为本回合第一张牌，ModifyBlockMultiplicative 会自动将其乘以 1.5）
-        await CreatureCmd.GainBlock(Owner!.Creature, DynamicVars.Block, cardPlay);
     }
 
     // ==========================================

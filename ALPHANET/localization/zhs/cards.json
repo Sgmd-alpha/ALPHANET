@@ -334,5 +334,24 @@
   "ALPHANET_CARD_STATUS_CHAOS.description": "回合结束时如果在[gold]手牌[/gold]中，则下回合开始时你陷入[red]失神[/red]。\n打出后本回合所有[gold]混沌[/gold]的耗能增加1{energyPrefix:energyIcons(1)}。",
 
   "ALPHANET_CARD_TOKEN_PARADOX.title": "理之矛，心之盾",
-  "ALPHANET_CARD_TOKEN_PARADOX.description": "造成{Damage:diff()}点伤害，获得{Block:diff()}点[gold]格挡[/gold]。\n如果这张牌是回合开始时打出的第一张牌，则伤害与[gold]格挡[/gold]+50%."
+  "ALPHANET_CARD_TOKEN_PARADOX.description": "造成{Damage:diff()}点伤害，获得{Block:diff()}点[gold]格挡[/gold]。\n如果这张牌是回合开始时打出的第一张牌，则伤害与[gold]格挡[/gold]+50%.",
+
+
+  "ALPHANET_CARD_EVENT_THE_ROLLING_YANGTZE.title": "滚滚长江东逝水",
+  "ALPHANET_CARD_EVENT_THE_ROLLING_YANGTZE.description": "每当你[gold]主动打出[/gold]此牌[gold]左侧[/gold]的任意牌，获得{Energy:energyIcons()}。\n离开[gold]手牌[/gold]后本回合失效。",
+
+  "ALPHANET_CARD_EVENT_ONSLAUGHT.title": "破阵",
+  "ALPHANET_CARD_EVENT_ONSLAUGHT.description": "在[gold]手牌[/gold]中时，每累计造成{Threshold}点攻击伤害，获得{Energy:energyIcons()}并抽{Cards}张牌。{InCombat:\n（已累计：[green]{AccumulatedDamage}[/green]/{Threshold}）}",
+
+  "ALPHANET_CARD_EVENT_PEACE_OF_MIND.title": "定心丸",
+  "ALPHANET_CARD_EVENT_PEACE_OF_MIND.description": "在[gold]手牌[/gold]中时，当你即将受到超过{DamageCap}点伤害时，将其降至{DamageCap}点，并[gold]消耗[/gold]此牌。",
+
+  "ALPHANET_CARD_EVENT_PSYCHIC_DRIVE.title": "灵能传动",
+  "ALPHANET_CARD_EVENT_PSYCHIC_DRIVE.description": "在[gold]手牌[/gold]中时，每当你的[gold]手牌[/gold]不足{HandThreshold}张，抽{Cards}张牌。",
+
+  "ALPHANET_CARD_EVENT_DELAYED_CAST.title": "延迟施法",
+  "ALPHANET_CARD_EVENT_DELAYED_CAST.description": "在[gold]手牌[/gold]中时，每回合首次消耗{energyPrefix:energyIcons(1)}后返还等量{energyPrefix:energyIcons(1)}；你手动打出的牌改为[gold]暂存[/gold]，并实际触发前一张[gold]暂存牌[/gold]的效果。{InCombat:\n（当前暂存：[green]{StashedCard}[/green]）}",
+
+  "ALPHANET_CARD_EVENT_RAIN_PASSES_FLOWERS_FELL.title": "雨过花飘落",
+  "ALPHANET_CARD_EVENT_RAIN_PASSES_FLOWERS_FELL.description": "在[gold]手牌[/gold]中时，回合结束自动丢弃的[gold]手牌[/gold]改为被[gold]消耗[/gold]，每张使你获得{Block}点[gold]格挡[/gold]。"
 }

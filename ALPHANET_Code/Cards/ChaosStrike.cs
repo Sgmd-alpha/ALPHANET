@@ -106,7 +106,9 @@ public sealed class ChaosStrike : ModCardTemplate
             "StatusCount",
             static ctx =>
             {
-                if (ctx.Player == null) return 0m;
+                if (ctx.Player?.PlayerCombatState == null || !CombatManager.Instance.IsInProgress)
+                    return 0m;
+
                 var hand = PileType.Hand.GetPile(ctx.Player).Cards;
                 return hand.Count(c => c.Type == CardType.Status || c is StatusChaos);
             },
@@ -117,7 +119,8 @@ public sealed class ChaosStrike : ModCardTemplate
             "GrowthPreview",
             static ctx =>
             {
-                if (ctx.Player == null) return 0m;
+                if (ctx.Player?.PlayerCombatState == null || !CombatManager.Instance.IsInProgress)
+                    return 0m;
                 var hand = PileType.Hand.GetPile(ctx.Player).Cards;
                 
                 int normalCount = hand.Count(c => c.Type == CardType.Status && c is not StatusChaos);

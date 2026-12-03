@@ -288,6 +288,7 @@ internal static class DelayedCastSystem
             CardLocation resultLocation = GetCardResultLocation(playedCard, owner);
             CombatId? effectCombatId = CombatManager.Instance.BeginCardOrPotionEffect(owner);
             (CardModel? PreviousCard, ResourceInfo PreviousResources, Creature? PreviousTarget) previous = (null, default, null);
+            bool costCleanedUp = false;
 
             try
             {
@@ -339,6 +340,9 @@ internal static class DelayedCastSystem
                     }
                 }
 
+                playedCard.EnergyCost.AfterCardPlayedCleanup();
+                costCleanedUp = true;
+
                 // 3. 自动打出上一张暂存牌
                 if (previous.PreviousCard != null &&
                     CombatManager.Instance.IsInProgress &&
@@ -384,11 +388,15 @@ internal static class DelayedCastSystem
             }
             finally
             {
+                if (!costCleanedUp)
+                {
+                    playedCard.EnergyCost.AfterCardPlayedCleanup();
+                }
+
                 await CombatManager.Instance.EndCardOrPotionEffect(effectCombatId, owner);
             }
 
             await CombatManager.Instance.CheckForEmptyHand(effectCombatId, choiceContext, owner);
-            playedCard.EnergyCost.AfterCardPlayedCleanup();
         }
         catch (OperationCanceledException)
         {

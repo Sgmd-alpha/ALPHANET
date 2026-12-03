@@ -37,8 +37,7 @@ public sealed class EigenonDownloader : ModEventTemplate
         new StringVar(CardRKey, ModelDb.Card<EventRainPassesFlowersFell>().Title)
     ];
 
-    // 仅在第二幕（二层）出现
-    public override bool IsAllowed(IRunState runState) => runState.CurrentActIndex == 1;
+    public override bool IsAllowed(IRunState runState) => true;
 
     protected override IReadOnlyList<EventOption> GenerateInitialOptions()
     {

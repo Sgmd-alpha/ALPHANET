@@ -90,7 +90,7 @@
   "ALPHANET_CARD_PROSPECT.selectionScreenPrompt": "选择一张牌放到[gold]抽牌堆[/gold]顶。",
 
   "ALPHANET_CARD_TRICKERY.title": "诡术",
-  "ALPHANET_CARD_TRICKERY.description": "只能在剩余能量为0时打出。\n对所有敌人造成{Damage:diff()}点伤害。",
+  "ALPHANET_CARD_TRICKERY.description": "只能在剩余能量为0时打出。对所有敌人造成{Damage:diff()}点伤害。\n这张牌的[purple]奇迹代价[/purple]为[blue]1[/blue]点。",
 
 
 
@@ -353,5 +353,15 @@
   "ALPHANET_CARD_EVENT_DELAYED_CAST.description": "在[gold]手牌[/gold]中时，每回合首次消耗{energyPrefix:energyIcons(1)}后返还等量{energyPrefix:energyIcons(1)}；你手动打出的牌改为[gold]暂存[/gold]，并实际触发前一张[gold]暂存牌[/gold]的效果。{InCombat:\n（当前暂存：[green]{StashedCard}[/green]）}",
 
   "ALPHANET_CARD_EVENT_RAIN_PASSES_FLOWERS_FELL.title": "雨过花飘落",
-  "ALPHANET_CARD_EVENT_RAIN_PASSES_FLOWERS_FELL.description": "在[gold]手牌[/gold]中时，回合结束自动丢弃的[gold]手牌[/gold]改为被[gold]消耗[/gold]，每张使你获得{Block}点[gold]格挡[/gold]。"
+  "ALPHANET_CARD_EVENT_RAIN_PASSES_FLOWERS_FELL.description": "在[gold]手牌[/gold]中时，回合结束自动丢弃的[gold]手牌[/gold]改为被[gold]消耗[/gold]，每张使你获得{Block}点[gold]格挡[/gold]。",
+
+
+  "ALPHANET_CARD_CURSE_SHAPESHIFTER.title": "变形牌",
+  "ALPHANET_CARD_CURSE_SHAPESHIFTER.description": "在[gold]手牌[/gold]中时，你抽到的下一张牌会使此牌[gold]变化[/gold]为其复制品。",
+
+  "ALPHANET_CARD_CURSE_MISPRINT.title": "错印牌",
+  "ALPHANET_CARD_CURSE_MISPRINT.description": "被[gold]保留[/gold]时，你随机失去1~2点或获得1~3点[gold]力量[/gold]（不会连续失去）。",
+
+  "ALPHANET_CARD_CURSE_RAZOR.title": "刀片牌",
+  "ALPHANET_CARD_CURSE_RAZOR.description": "在[gold]手牌[/gold]中时，你在回合内每抽一张牌，就对所有敌人造成{Damage}点伤害，随后你失去{HpLoss}点生命。"
 }

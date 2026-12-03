@@ -1,5 +1,6 @@
 using ALPHANET.Characters;
 using ALPHANET.Keywords;
+using ALPHANET.Systems;
 using ALPHANET.Tags;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -12,8 +13,10 @@ using STS2RitsuLib.Scaffolding.Content;
 namespace ALPHANET.Cards;
 
 [RegisterCard(typeof(ALPHANETCardPool))]
-public sealed class Trickery : ModCardTemplate
+public sealed class Trickery : ModCardTemplate, ICustomMiracleCost
 {
+    // 每点透支能量的基础奇迹代价为 1 点生命（持有《西缪回忆录》时减免为 0）
+    public int BaseMiracleHpPerEnergy => 1;
     // ==========================================
     // 基础设置：1费，攻击牌，全体敌人
     // ==========================================

@@ -108,22 +108,25 @@ public sealed class BetOnTheFuture : ModEventTemplate
             ((StringVar)DynamicVars[RelicKeys[i]]).StringValue = OfferedRelics[i].Title.GetFormattedText();
         }
 
-        // 仿照 RelicTrader 直接使用 relic.HoverTips 组装三个选项
+        // 在 BetOnTheFuture.BuyGoods() 中组装二级遗物选项
+        Func<Task>[] handlers = [TopRelic, MiddleRelic, BottomRelic];
         List<EventOption> relicOptions = [];
-        if (OfferedRelics.Count >= 1)
+
+        for (int i = 0; i < OfferedRelics.Count; i++)
         {
-            relicOptions.Add(new EventOption(this, TopRelic, ModOptionKey("PICK_RELIC", "RELIC_0"), OfferedRelics[0].HoverTips));
-        }
-        if (OfferedRelics.Count >= 2)
-        {
-            relicOptions.Add(new EventOption(this, MiddleRelic, ModOptionKey("PICK_RELIC", "RELIC_1"), OfferedRelics[1].HoverTips));
-        }
-        if (OfferedRelics.Count >= 3)
-        {
-            relicOptions.Add(new EventOption(this, BottomRelic, ModOptionKey("PICK_RELIC", "RELIC_2"), OfferedRelics[2].HoverTips));
+            // EventOption.FromRelic 要求传入可变副本并绑定 Owner，供图标与动态文本渲染
+            RelicModel previewRelic = OfferedRelics[i].ToMutable();
+            previewRelic.Owner = Owner!;
+
+            relicOptions.Add(EventOption.FromRelic(
+                previewRelic,
+                this,
+                handlers[i],
+                ModOptionKey("PICK_RELIC", $"RELIC_{i}")
+            ));
         }
 
-        SetEventState(L10NLookup($"{Id.Entry}.pages.PICK_RELIC.description"), relicOptions);
+        SetEventState(PageDescription("PICK_RELIC"), relicOptions);
     }
 
     private Task TopRelic() => PickRelic(0);
@@ -133,7 +136,7 @@ public sealed class BetOnTheFuture : ModEventTemplate
     private async Task PickRelic(int index)
     {
         await RelicCmd.Obtain(OfferedRelics[index].ToMutable(), Owner!);
-        SetEventFinished(L10NLookup($"{Id.Entry}.pages.PICK_RELIC_DONE.description"));
+        SetEventFinished(PageDescription("PICK_RELIC_DONE"));
     }
 
     // 选项二：查看货架 - 花费105金币，三选一全华彩卡牌奖励
@@ -156,14 +159,14 @@ public sealed class BetOnTheFuture : ModEventTemplate
             GlamRewardPlayers.Remove(Owner!);
         }
 
-        SetEventFinished(L10NLookup($"{Id.Entry}.pages.BROWSE_SHELVES.description"));
+        SetEventFinished(PageDescription("BROWSE_SHELVES"));
     }
 
     // 选项三：小卖部豪劫 - 获得50金币
     private async Task StoreHeist()
     {
         await PlayerCmd.GainGold(DynamicVars[HeistGoldKey].BaseValue, Owner!);
-        SetEventFinished(L10NLookup($"{Id.Entry}.pages.STORE_HEIST.description"));
+        SetEventFinished(PageDescription("STORE_HEIST"));
     }
 }
 

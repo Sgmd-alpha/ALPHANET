@@ -105,6 +105,10 @@ internal static class DelayedCastSystem
     {
         public int Value;
     }
+    internal static bool IsDelayedPhantomPlay(CardModel? card)
+    {
+        return card != null && PhantomPlays.TryGetValue(card, out _);
+    }
 
     private sealed class PhantomPlayContext
     {
@@ -759,4 +763,83 @@ internal static class DelayedCastPreviewSystem
         }
     }
 }
+}
+
+/// <summary>
+/// 将延迟释放的幻影牌对应的 CardPlay.IsAutoPlay 改写为 false：
+/// 既让佩尔之眼、虚空形态及各类打牌计数器按正常出牌计数，又不动 OnPlayWrapper 内部的自动出牌牌堆/动画路径。
+/// </summary>
+[HarmonyPatch]
+internal static class DelayedCastCardPlayPatch
+{
+    private static readonly PropertyInfo? IsAutoPlayProp =
+        typeof(CardPlay).GetProperty(
+            nameof(CardPlay.IsAutoPlay),
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+    private static readonly FieldInfo? IsAutoPlayBackingField =
+        typeof(CardPlay).GetField(
+            "<IsAutoPlay>k__BackingField",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+
+    [HarmonyTargetMethods]
+    public static IEnumerable<MethodBase> TargetMethods()
+    {
+        // 1. 钩子入口：在所有 BeforeCardPlayed 监听之前改写
+        MethodInfo? beforeCardPlayed = AccessTools.Method(typeof(Hook), nameof(Hook.BeforeCardPlayed));
+        if (beforeCardPlayed != null)
+        {
+            yield return beforeCardPlayed;
+        }
+
+        // 2. 战斗历史入口：覆盖 CombatHistory 中接收 CardPlay 的记录方法（如 CardPlayStarted / CardPlayFinished）
+        Type? historyType = typeof(CombatManager)
+            .GetProperty(nameof(CombatManager.History), BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            ?.PropertyType;
+
+        if (historyType != null)
+        {
+            foreach (MethodInfo method in historyType.GetMethods(
+                         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            {
+                if (method.IsSpecialName || method.IsAbstract || method.IsGenericMethodDefinition)
+                    continue;
+
+                if (method.GetParameters().Any(p => p.ParameterType == typeof(CardPlay)))
+                {
+                    yield return method;
+                }
+            }
+        }
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPriority(Priority.First)]
+    public static void MarkPhantomCardPlayAsManual(object[] __args)
+    {
+        if (__args == null)
+            return;
+
+        for (int i = 0; i < __args.Length; i++)
+        {
+            if (__args[i] is CardPlay cardPlay &&
+                cardPlay.IsAutoPlay &&
+                DelayedCastSystem.IsDelayedPhantomPlay(cardPlay.Card))
+            {
+                SetIsAutoPlayFalse(cardPlay);
+            }
+        }
+    }
+
+    private static void SetIsAutoPlayFalse(CardPlay cardPlay)
+    {
+        if (IsAutoPlayProp?.CanWrite == true)
+        {
+            IsAutoPlayProp.SetValue(cardPlay, false);
+        }
+        else
+        {
+            IsAutoPlayBackingField?.SetValue(cardPlay, false);
+        }
+    }
 }

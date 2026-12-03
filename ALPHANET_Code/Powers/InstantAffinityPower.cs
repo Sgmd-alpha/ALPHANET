@@ -1,3 +1,4 @@
+using ALPHANET.Patches;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -11,42 +12,61 @@ using STS2RitsuLib.Scaffolding.Content;
 namespace ALPHANET.Powers;
 
 [RegisterPower]
-public sealed class InstantAffinityPower : ModPowerTemplate
+public sealed class InstantAffinityPower : ModPowerTemplate, IPowerTopRightText
 {
+    private sealed class Data
+    {
+        public int TriggeredThisTurn;
+    }
+
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
+    public int TriggeredThisTurn => GetInternalData<Data>().TriggeredThisTurn;
 
-    // 记录本回合已经触发过升级与赋予保留的卡牌张数
-    private int _triggeredThisTurn = 0;
+    // 右上角显示“本回合已生效/总次数”（例如 0/2、1/2、2/2）
+    public string? TopRightCounterText => $"{TriggeredThisTurn}/{Amount}";
 
     public override PowerAssetProfile AssetProfile => new(
         IconPath: $"{Entry.ResPath}/images/powers/{GetType().Name}.png",
         BigIconPath: $"{Entry.ResPath}/images/powers/{GetType().Name}.png"
     );
 
-    public override Task BeforeSideTurnStart(PlayerChoiceContext choiceContext, CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
+    protected override object InitInternalData()
     {
-        if (side == Owner.Side)
+        return new Data();
+    }
+
+    public override Task BeforeSideTurnStart(
+        PlayerChoiceContext choiceContext,
+        CombatSide side,
+        IReadOnlyList<Creature> participants,
+        ICombatState combatState)
+    {
+        if (side == Owner.Side && participants.Contains(Owner))
         {
-            _triggeredThisTurn = 0;
+            GetInternalData<Data>().TriggeredThisTurn = 0;
+            InvokeDisplayAmountChanged();
         }
         return Task.CompletedTask;
     }
 
     public override Task AfterCardDrawn(PlayerChoiceContext choiceContext, CardModel card, bool fromHandDraw)
     {
-        if (card.Owner != Owner.Player) return Task.CompletedTask;
+        if (card.Owner != Owner.Player)
+            return Task.CompletedTask;
 
-        // まだ残余回数があるかチェック
-        if (_triggeredThisTurn >= Amount) return Task.CompletedTask;
+        Data data = GetInternalData<Data>();
+        if (data.TriggeredThisTurn >= Amount)
+            return Task.CompletedTask;
 
         // 判定条件：攻击或技能牌，且当前不具有“保留”关键词
-        bool isAttackOrSkill = (card.Type == CardType.Attack || card.Type == CardType.Skill);
+        bool isAttackOrSkill = card.Type == CardType.Attack || card.Type == CardType.Skill;
         bool hasRetain = card.Keywords != null && card.Keywords.Contains(CardKeyword.Retain);
 
         if (isAttackOrSkill && !hasRetain)
         {
-            _triggeredThisTurn++;
+            data.TriggeredThisTurn++;
+            InvokeDisplayAmountChanged();
             Flash();
 
             // 1. 获得保留
@@ -62,4 +82,3 @@ public sealed class InstantAffinityPower : ModPowerTemplate
         return Task.CompletedTask;
     }
 }
-

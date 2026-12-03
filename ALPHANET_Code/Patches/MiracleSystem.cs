@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using ALPHANET.Cards;
 using ALPHANET.Tags;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
@@ -11,6 +12,14 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 
 namespace ALPHANET.Systems;
+
+/// <summary>
+/// 供需要自定义每点透支能量基础生命代价的奇迹牌实现（默认值为 3）
+/// </summary>
+public interface ICustomMiracleCost
+{
+    int BaseMiracleHpPerEnergy { get; }
+}
 
 [HarmonyPatch]
 public static class MiracleSystem
@@ -195,23 +204,26 @@ public static void HandleMiracleGlowRed(CardModel __instance, ref bool __result)
     }
 }
 // =========================================================  
-// 4. 【核心修复】：精准拦截官方 OnPlayWrapper 内部的 Hook.BeforeCardPlayed(combatState, cardPlay)  
-//    在卡牌 OnPlay 真正执行前，全自动完成奇迹扣血与事件广播！  
+// 4. 拦截官方 OnPlayWrapper 内部的 Hook.BeforeCardPlayed(combatState, cardPlay)  
+//    在卡牌 OnPlay 真正执行前，全自动完成奇迹扣血与事件广播
 // =========================================================  
-[HarmonyPatch(typeof(Hook), nameof(Hook.BeforeCardPlayed))]  
-[HarmonyPostfix]  
-public static void AutoPayMiracleBeforeCardPlayed(  
-    CardPlay cardPlay,  
-    ref Task __result)  
+[HarmonyPatch(typeof(Hook), nameof(Hook.BeforeCardPlayed))]
+[HarmonyPostfix]
+public static void AutoPayMiracleBeforeCardPlayed(
+    CardPlay cardPlay,
+    ref Task __result)
 {
+    CardModel? card = cardPlay?.Card;
+    if (card?.Tags == null || !card.Tags.Contains(ALPHANETTags.Miracle))
+        return;
 
-    CardModel? card = cardPlay?.Card;  
-    if (card?.Tags == null || !card.Tags.Contains(ALPHANETTags.Miracle))  
-        return;  
+    // 延迟施法释放的幻影牌已在手动暂存时结算过奇迹代价与计数，此处跳过防止 0 费奇迹双触发
+    if (DelayedCastSystem.IsDelayedPhantomPlay(card))
+        return;
 
-    Task originalTask = __result;  
-    __result = ExecuteBeforePlayThenMiracleAsync(card, cardPlay!, originalTask);  
-}  
+    Task originalTask = __result;
+    __result = ExecuteBeforePlayThenMiracleAsync(card, cardPlay!, originalTask);
+}
 
 private static async Task ExecuteBeforePlayThenMiracleAsync(  
     CardModel card,  
@@ -266,22 +278,35 @@ public static async Task PayMiracleCostIfNeeded(CardModel card, PlayerChoiceCont
     Creature playerCreature = card.Owner.Creature;  
     int hpLoss = 0;  
 
-    // 1. 如果透支了能量（红光奇迹），计算并扣除生命值  
-    if (deficit > 0)  
-    {  
-        // 默认每点能量消耗 3 点生命；如果拥有稀有遗物《西缪回忆录 (SemusMemoirs)》，减轻为 2 点！  
-        int hpPerEnergy = HasSemusMemoirs(card.Owner) ? 2 : 3;  
-        hpLoss = deficit * hpPerEnergy;  
+    // 1. 如果透支了能量（红光奇迹），计算并扣除生命值
+    if (deficit > 0)
+    {
+        // 默认每点能量消耗 3 点生命；若卡牌实现了自定义接口，则取卡牌指定值
+        int hpPerEnergy = card is ICustomMiracleCost customCost
+            ? Math.Max(0, customCost.BaseMiracleHpPerEnergy)
+            : 3;
 
-        await CreatureCmd.Damage(  
-            choiceContext,  
-            playerCreature,  
-            hpLoss,  
-            ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move,  
-            card,  
-            cardPlay  
-        );  
-    }  
+        // 稀有遗物《西缪回忆录 (SemusMemoirs)》使每点透支能量的生命代价 -1（最低降至 0）
+        if (hpPerEnergy > 0 && HasSemusMemoirs(card.Owner))
+        {
+            hpPerEnergy = Math.Max(0, hpPerEnergy - 1);
+        }
+
+        hpLoss = deficit * hpPerEnergy;
+
+        // 代价减免至 0 时跳过扣血调用（避免触发 0 伤害受击），但仍照常计入奇迹触发与事件广播
+        if (hpLoss > 0)
+        {
+            await CreatureCmd.Damage(
+                choiceContext,
+                playerCreature,
+                hpLoss,
+                ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move,
+                card,
+                cardPlay
+            );
+        }
+    }
 
     // 2. 记录“触发了一次奇迹效果”（无论是红光透支，还是 0 费金光，都算触发奇迹！）  
     _combatTrackers.GetOrCreateValue(playerCreature).Increment(playerCreature.CombatState);  

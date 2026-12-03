@@ -78,7 +78,7 @@ public sealed class ProteinPlatter : ModEventTemplate
         );
         await PlayerCmd.GainGold(DynamicVars[TasteGoldKey].BaseValue, Owner!);
 
-        SetEventFinished(L10NLookup($"{Id.Entry}.pages.TASTE.description"));
+        SetEventFinished(PageDescription("TASTE"));
     }
 
     // 选项二：大快朵颐 - 生命值变为1，获得瓶中精灵
@@ -101,13 +101,13 @@ public sealed class ProteinPlatter : ModEventTemplate
             new PotionReward(ModelDb.Potion<FairyInABottle>().ToMutable(), Owner)
         ]);
 
-        SetEventFinished(L10NLookup($"{Id.Entry}.pages.FEAST.description"));
+        SetEventFinished(PageDescription("FEAST"));
     }
 
     // 选项三：拒绝 - 获得5点最大生命
     private async Task Refuse()
     {
         await CreatureCmd.GainMaxHp(Owner!.Creature, DynamicVars[RefuseMaxHpKey].BaseValue);
-        SetEventFinished(L10NLookup($"{Id.Entry}.pages.REFUSE.description"));
+        SetEventFinished(PageDescription("REFUSE"));
     }
 }

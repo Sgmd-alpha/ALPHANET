@@ -79,7 +79,106 @@
     "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.INITIAL.options.SKIP.description": "什么也不做，直接离开。",
     "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.SKIP.description": "你坚信[gold]删牌大于一切[/gold]。谁往你的牌组里塞牌，谁就是你的敌人。你毫不犹豫地转头就走。",
 
-    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.DONE.description": "指定的特性单元已加入你的牌组。这都是架构师们的心血与遗产，尽管使用它们或许需要一点小小的代价。"
+    "ALPHANET_EVENT_EIGENON_DOWNLOADER.pages.DONE.description": "指定的特性单元已加入你的牌组。这都是架构师们的心血与遗产，尽管使用它们或许需要一点小小的代价。",
 
+
+
+    "ALPHANET_EVENT_COUNSELING_ROOM.title": "心理咨询室",
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.INITIAL.description": "曾经是心理委员的[purple]诺奥瑟[/purple]，后来成为了心理医生——[jitter][red]当然是在他被捅死之前[/red][/jitter]。这里是他某个[blue]分身[/blue]开的心理咨询室。\n\n“客人有何烦忧？”[blue]分身[/blue]幽幽地说。看你没作反应，它又说，“算啦，在桌上先挑个东西吧。测试完成后，它就算是我送给你的[gold]礼物[/gold]。”",
+
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.INITIAL.options.TISSUE.title": "餐巾纸",
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.INITIAL.options.TISSUE.description": "将一张牌变化为[red]{Clumsy}[/red]。获得[gold]{TissueGold}[/gold]金币。",
+
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.INITIAL.options.IMITATER_TOY.title": "“变身茄子”玩具",
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.INITIAL.options.IMITATER_TOY.description": "将一张[red]{Shapeshifter}[/red]加入你的牌组。获得[gold]{ImitaterGold}[/gold]金币。",
+
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.INITIAL.options.WIDE_PHOTO.title": "“宽体晋京”照片",
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.INITIAL.options.WIDE_PHOTO.description": "将一张[red]{Misprint}[/red]加入你的牌组。获得[gold]{PhotoGold}[/gold]金币。",
+
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.INITIAL.options.ONE_RAZOR.title": "诡异的刀片",
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.INITIAL.options.ONE_RAZOR.description": "将一张[red]{Razor}[/red]加入你的牌组。获得[gold]{OneRazorGold}[/gold]金币。",
+
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.INITIAL.options.TWO_RAZORS.title": "**两个**诡异的刀片",
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.INITIAL.options.TWO_RAZORS.description": "将两张[red]{Razor}[/red]加入你的牌组。获得[gold]{TwoRazorsGold}[/gold]金币。",
+
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.TISSUE.description": "“你这笨蛋……”[blue]分身[/blue]说。随后你听不到声音了，原来这房间是个幻觉。",
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.IMITATER_TOY.description": "“随波逐流、比起自己决策更愿意依从别人的家伙……我也一样。自我意识还是太珍贵了。”",
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.WIDE_PHOTO.description": "你的耳边似乎响起了一段魔性的音乐。\n\n“不，这个是我的珍藏，不能送给你……不过你可以拿走这个。”[blue]分身[/blue]说。",
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.ONE_RAZOR.description": "“噢！”[blue]分身[/blue]说，“你知道诺奥瑟是怎么死的吗？”\n\n你当然知道了。他不是被蜂群术士打死的——他是被患者戳死的。那大概是一场伪装成事故的谋杀。\n\n不过，死后的诺奥瑟才真正进入自己的主场。应该说好死吗？又好像哪里不对。",
+    "ALPHANET_EVENT_COUNSELING_ROOM.pages.TWO_RAZORS.description": "“啊？你真的要这么做吗？”那[blue]分身[/blue]有些担忧，“唔，也没什么不行。尖塔里每个人都有称手的武器，不是吗？”",
+
+
+
+    "ALPHANET_EVENT_SPIRE_DAILY.title": "尖塔日报",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.INITIAL.description": "你捡到了一张报纸。你尝试阅读其中各板块内容。你决定将目光聚焦到这几个板块之一。你的选择是……",
+
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.INITIAL.options.PSYCHOLOGY.title": "查看心理专栏",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.INITIAL.options.PSYCHOLOGY.description": "消耗[gold]{PsychGold}[/gold]金币。选择任意一张普通、罕见或稀有牌加入你的牌组。",
+
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.INITIAL.options.PSYCHOLOGY_PRISMATIC.title": "查看心理专栏",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.INITIAL.options.PSYCHOLOGY_PRISMATIC.description": "消耗[gold]{PsychGold}[/gold]金币。选择[purple]任意角色[/purple]的任意一张普通、罕见或稀有牌加入你的牌组。",
+
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.INITIAL.options.PSYCHOLOGY_LOCKED.title": "查看心理专栏（已锁定）",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.INITIAL.options.PSYCHOLOGY_LOCKED.description": "需要：至少拥有[gold]{PsychGold}[/gold]金币。",
+
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.INITIAL.options.ALCHEMY.title": "查看炼金术教程",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.INITIAL.options.ALCHEMY.description": "获得[gold]{AlchemyGold}[/gold]金币。随机降级一张“[blue]不重要的[/blue]”牌。",
+
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.INITIAL.options.ALCHEMY_LOCKED.title": "查看炼金术教程（已锁定）",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.INITIAL.options.ALCHEMY_LOCKED.description": "需要：牌组中至少有1张可降级的牌。",
+
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.INITIAL.options.HEADLINES.title": "查看今日头条",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.INITIAL.options.HEADLINES.description": "将一张[red]{Curse}[/red]加入你的牌组。随机升级[green]{HeadlineUpgradeCount}[/green]张牌。",
+
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.PSYCHOLOGY.selectionScreenPrompt": "选择一张牌加入你的牌组",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.PSYCHOLOGY_DONE.description": "你照着心理专栏的引导闭眼静思，恍惚间，一个属于你自己的声音在心底喃喃响起。\n\n[sine]{InnerVoice}[/sine]\n\n回过神来时，你手里已经多出了那张梦寐以求的牌——刚才那一瞬间，你甚至产生了一种“踏入万物陈列室、凭一纸证明任选其一”的荒诞错觉。\n\n一点钱就能买到这种级别的自选服务吗，有点意思。",
+
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.PSYCHOLOGY_VOICES.IRONCLAD": "“我轰散你们这些■■■，我轰散你们！！”",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.PSYCHOLOGY_VOICES.SILENT": "“……”",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.PSYCHOLOGY_VOICES.REGENT": "“人类最大的恐惧，其实就是宇宙冷漠。”",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.PSYCHOLOGY_VOICES.NECROBINDER": "“……建筑师是个外行。”",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.PSYCHOLOGY_VOICES.DEFECT": "“0x57484F20 0x414D2049 0x0000003F”",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.PSYCHOLOGY_VOICES.FOOL": "“哇，啾，叽！”",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.PSYCHOLOGY_VOICES.ALPHANET": "“哦对的对的……哎呀不对不对……对吗？”",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.PSYCHOLOGY_VOICES.OTHER": "你似乎听到了什么，但声音很快就消散了。",
+
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.ALCHEMY.description": "你照着报纸里说的试了试，真的有一大堆金币冒了出来。这……这怎么可能！\n\n但是你意识到背包里似乎有什么东西变了，作为这次炼金的代价。",
+
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.HEADLINE_0.description": "【热议】男默女泪！新来的法师小伙为暗访首都特殊行业，不惜变身美少女以身入局，竟惨遭非人待遇！\n\n你盯着报纸上的字沉默了足足十秒，开始严重怀疑这个世界的真实性。这些新闻该不会是真的吧……应该不会吧。",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.HEADLINE_1.description": "【警惕】新型骗局流出！黑心商人天价兜售“会说话的石头”，已有高官痛失巨款，请广大市民切勿轻信！\n\n你盯着报纸上的字沉默了足足十秒，开始严重怀疑这个世界的真实性。这些新闻该不会是真的吧……应该不会吧。",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.HEADLINE_2.description": "【民生】深夜天降紫雷竟非高人渡劫？市民循迹找去，发现一名男子正用雷电魔法烹饪食物，火候掌控堪比特级厨师！\n\n你盯着报纸上的字沉默了足足十秒，开始严重怀疑这个世界的真实性。这些新闻该不会是真的吧……应该不会吧。",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.HEADLINE_3.description": "【深扒】白天穷酸抠门少年，晚上竟披着榜一大哥争相打赏的少女皮套？本人回应：女鹅头顶上的泡面桶才是本体！\n\n你盯着报纸上的字沉默了足足十秒，开始严重怀疑这个世界的真实性。这些新闻该不会是真的吧……应该不会吧。",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.HEADLINE_4.description": "【奇闻】高阶幻术竟被用来省钱？为享受情侣套餐折扣，黑衣男子当街变出女友，店员看后陷入深深的沉思！\n\n你盯着报纸上的字沉默了足足十秒，开始严重怀疑这个世界的真实性。这些新闻该不会是真的吧……应该不会吧。",
+    "ALPHANET_EVENT_SPIRE_DAILY.pages.HEADLINE_5.description": "【震惊】永不空军的秘密！首都惊现真·“时间管理大师”，神秘人同时在七个池塘边疯狂甩竿，真相竟是分身术！\n\n你盯着报纸上的字沉默了足足十秒，开始严重怀疑这个世界的真实性。这些新闻该不会是真的吧……应该不会吧。",
+
+
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.title": "神经中心（投影）",
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.INITIAL.description": "你看到了一个意义不明的机器，它处在一片很奇怪的空间——似乎是某个实验大楼的投影。\n\n这个机器一把钳住了你，似乎把你认成了别的什么东西。你看着机器上的按钮，有种不详的预感。",
+
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.INITIAL.options.RESET.title": "重置",
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.INITIAL.options.RESET.description": "删除你的所有能力牌。回复全部生命值。",
+
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.INITIAL.options.RESET_LOCKED.title": "重置（已锁定）",
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.INITIAL.options.RESET_LOCKED.description": "需要：牌组中至少有1张可移除的能力牌。",
+
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.INITIAL.options.TORTURE.title": "折磨",
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.INITIAL.options.TORTURE.description": "将你的生命值转化为[red]{TortureHp}[/red]。升级你所有的能力牌。",
+
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.INITIAL.options.PURIFY.title": "净化",
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.INITIAL.options.PURIFY.description": "消耗[gold]{PurifyGold}[/gold]金币。移除你所有的诅咒牌。",
+
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.INITIAL.options.PURIFY_LOCKED.title": "净化（已锁定）",
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.INITIAL.options.PURIFY_LOCKED.description": "需要：至少拥有[gold]{PurifyGold}[/gold]金币。",
+
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.INITIAL.options.LEAVE.title": "离开",
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.INITIAL.options.LEAVE.description": "随机移除一张“[blue]不重要的[/blue]”能力牌。",
+
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.INITIAL.options.LEAVE_LOCKED.title": "离开（已锁定）",
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.INITIAL.options.LEAVE_LOCKED.description": "需要：牌组中至少有1张可移除的能力牌。",
+
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.RESET.description": "如同人们死前无法带走自己的智慧一般，你放弃了你的才华，回归一名普通人……或是期待着东山再起。",
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.TORTURE.description": "“我不会告诉你任何事情啊啊啊啊啊！”你似乎被电流贯穿了。\n\n但这个过程似乎显著提升了你的耐电能力。",
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.PURIFY.description": "你意识到给它一些金币、选择一个服务，它就会松口。于是你选择了净化服务。",
+    "ALPHANET_EVENT_NEURAL_CENTER_PROJECTION.pages.LEAVE.description": "你随手掏出一张不那么重要的牌吸引它的注意力，趁这个机会你飞快地逃离。"
 
 }

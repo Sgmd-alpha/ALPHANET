@@ -71,6 +71,254 @@ internal static class DelayedCastOverlaySelectionBannerPatch
         return hidden;
     }
 
+    private sealed class PeekBoolAccessor
+    {
+        public required object Target;
+        public PropertyInfo? Property;
+        public FieldInfo? Field;
+
+        public bool IsPeeking()
+        {
+            if (Target is GodotObject go && !GodotObject.IsInstanceValid(go))
+                return false;
+
+            if (Property?.GetValue(Target) is bool propVal)
+                return propVal;
+
+            if (Field?.GetValue(Target) is bool fieldVal)
+                return fieldVal;
+
+            return false;
+        }
+    }
+
+    private static void BindPeekVisibilitySync(
+        Control host,
+        Control banner,
+        List<CanvasItem> hiddenOfficialPrompts)
+    {
+        SceneTree? tree = banner.GetTree() ?? host.GetTree();
+        if (tree == null)
+            return;
+
+        PeekBoolAccessor? peekAccessor = FindPeekBoolAccessor(host);
+        List<CanvasItem> candidateCards = [];
+        bool deferredRescanDone = false;
+        bool lastPeeking = false;
+
+        Action? onProcessFrame = null;
+        onProcessFrame = () =>
+        {
+            if (!GodotObject.IsInstanceValid(host) || !GodotObject.IsInstanceValid(banner))
+            {
+                if (GodotObject.IsInstanceValid(tree))
+                {
+                    tree.ProcessFrame -= onProcessFrame;
+                }
+                return;
+            }
+
+            // 兜底：部分节点在 Ready 下一帧才初始化完成，延后补查一次
+            if (!deferredRescanDone && peekAccessor == null && candidateCards.Count == 0)
+            {
+                deferredRescanDone = true;
+                peekAccessor = FindPeekBoolAccessor(host);
+                if (peekAccessor == null)
+                {
+                    CollectCandidateCards(host, candidateCards);
+                }
+            }
+
+            bool isPeeking = EvaluateIsPeeking(host, peekAccessor, candidateCards);
+
+            if (banner.Visible == isPeeking)
+            {
+                banner.Visible = !isPeeking;
+            }
+
+            // 取消 Peek 返回选牌界面时，防止原版逻辑把底部官方提示语重新设为 Visible = true
+            if (!isPeeking && (lastPeeking || hiddenOfficialPrompts.Any(p => GodotObject.IsInstanceValid(p) && p.Visible)))
+            {
+                foreach (CanvasItem prompt in hiddenOfficialPrompts)
+                {
+                    if (GodotObject.IsInstanceValid(prompt) && prompt.Visible)
+                    {
+                        prompt.Visible = false;
+                    }
+                }
+            }
+
+            lastPeeking = isPeeking;
+        };
+
+        tree.ProcessFrame += onProcessFrame;
+        banner.TreeExiting += () =>
+        {
+            if (GodotObject.IsInstanceValid(tree))
+            {
+                tree.ProcessFrame -= onProcessFrame;
+            }
+        };
+    }
+
+    private static bool EvaluateIsPeeking(
+        Control host,
+        PeekBoolAccessor? peekAccessor,
+        List<CanvasItem> candidateCards)
+    {
+        if (peekAccessor != null)
+            return peekAccessor.IsPeeking();
+
+        // 回退方案：当选牌界面里的待选卡牌全部被隐藏/透明化时，判定为处于 Peek 查看手牌状态
+        if (candidateCards.Count == 0)
+            return false;
+
+        bool hasValidCard = false;
+        foreach (CanvasItem card in candidateCards)
+        {
+            if (!GodotObject.IsInstanceValid(card))
+                continue;
+
+            hasValidCard = true;
+            if (IsEffectivelyVisibleWithin(card, host))
+                return false;
+        }
+
+        return hasValidCard;
+    }
+
+    private static PeekBoolAccessor? FindPeekBoolAccessor(Control host)
+    {
+        // 1. 先查选牌界面自身是否有 IsPeeking 字段/属性
+        PeekBoolAccessor? onHost = TryCreatePeekAccessor(host);
+        if (onHost != null)
+            return onHost;
+
+        // 2. 在选牌界面子树中查找 NPeekButton 等 Peek 节点
+        Node? peekNode = FindPeekNodeRecursive(host);
+        if (peekNode != null)
+        {
+            PeekBoolAccessor? accessor = TryCreatePeekAccessor(peekNode);
+            if (accessor != null)
+                return accessor;
+        }
+
+        // 3. 若眼睛按钮挂在父级叠加层（NOverlayStack）下，补查一次同级节点
+        if (host.GetParent() is Node parent && GodotObject.IsInstanceValid(parent))
+        {
+            foreach (Node sibling in parent.GetChildren())
+            {
+                if (ReferenceEquals(sibling, host))
+                    continue;
+
+                if (IsPeekNode(sibling))
+                {
+                    PeekBoolAccessor? accessor = TryCreatePeekAccessor(sibling);
+                    if (accessor != null)
+                        return accessor;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static Node? FindPeekNodeRecursive(Node root)
+    {
+        foreach (Node child in root.GetChildren())
+        {
+            if (child.Name == BannerNodeName || child is NCard)
+                continue;
+
+            if (IsPeekNode(child))
+                return child;
+
+            if (child.GetChildCount() > 0)
+            {
+                Node? found = FindPeekNodeRecursive(child);
+                if (found != null)
+                    return found;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsPeekNode(Node node)
+    {
+        return node.GetType().Name.Contains("Peek", StringComparison.OrdinalIgnoreCase) ||
+               node.Name.ToString().Contains("Peek", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static PeekBoolAccessor? TryCreatePeekAccessor(object target)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        string[] candidateNames = ["IsPeeking", "_isPeeking", "Peeking", "_peeking"];
+
+        for (Type? t = target.GetType(); t != null && t != typeof(object); t = t.BaseType)
+        {
+            foreach (string name in candidateNames)
+            {
+                PropertyInfo? prop = t.GetProperty(name, flags | BindingFlags.DeclaredOnly);
+                if (prop != null && prop.PropertyType == typeof(bool) && prop.GetIndexParameters().Length == 0)
+                {
+                    return new PeekBoolAccessor { Target = target, Property = prop };
+                }
+
+                FieldInfo? field = t.GetField(name, flags | BindingFlags.DeclaredOnly);
+                if (field != null && field.FieldType == typeof(bool))
+                {
+                    return new PeekBoolAccessor { Target = target, Field = field };
+                }
+            }
+        }
+
+        if (target is BaseButton btn && btn.ToggleMode)
+        {
+            PropertyInfo? pressedProp = typeof(BaseButton).GetProperty(nameof(BaseButton.ButtonPressed));
+            if (pressedProp != null)
+            {
+                return new PeekBoolAccessor { Target = btn, Property = pressedProp };
+            }
+        }
+
+        return null;
+    }
+
+    private static void CollectCandidateCards(Node root, List<CanvasItem> results)
+    {
+        foreach (Node child in root.GetChildren())
+        {
+            if (child.Name == BannerNodeName || IsPeekNode(child))
+                continue;
+
+            if (child is NCard card)
+            {
+                results.Add(card);
+                continue;
+            }
+
+            if (child.GetChildCount() > 0)
+            {
+                CollectCandidateCards(child, results);
+            }
+        }
+    }
+
+    private static bool IsEffectivelyVisibleWithin(CanvasItem item, Node stopAt)
+    {
+        if (!item.IsVisibleInTree())
+            return false;
+
+        for (Node? cur = item; cur != null && !ReferenceEquals(cur, stopAt); cur = cur.GetParent())
+        {
+            if (cur is CanvasItem ci && (!ci.Visible || ci.Modulate.A <= 0.05f))
+                return false;
+        }
+
+        return true;
+    }
+
     private static void CollectAndHidePromptNodes(
         Node root,
         Node current,
@@ -185,14 +433,15 @@ internal static class DelayedCastOverlaySelectionBannerPatch
             return;
 
         string promptText = ExtractPromptText(__args);
+        bool placeAtBottom = __result is not NChooseACardSelectionScreen; // 三选一界面放在顶部，其他界面放在底部
 
         if (__result.IsNodeReady())
         {
-            BuildAndAttachBanner(__result, sourceCard, promptText, placeAtBottom: true);
+            BuildAndAttachBanner(__result, sourceCard, promptText, placeAtBottom);
         }
         else
         {
-            __result.Ready += () => BuildAndAttachBanner(__result, sourceCard, promptText, placeAtBottom: true);
+            __result.Ready += () => BuildAndAttachBanner(__result, sourceCard, promptText, placeAtBottom);
         }
     }
 
@@ -336,11 +585,11 @@ internal static class DelayedCastOverlaySelectionBannerPatch
                 }
             }
         }
-        // 挂载完 TCS 横幅后，隐藏原版底栏官方提示语
-        // （仅限底部模式直接隐藏；手牌模式由下面第 3 步接管以便选完后恢复）
+        // 挂载完 TCS 横幅后，隐藏原版底栏官方提示语，并绑定 Peek（查看手牌）显隐同步
         if (placeAtBottom)
         {
-            HideOfficialPromptNodes(host, rawPromptText);
+            List<CanvasItem> hiddenPrompts = HideOfficialPromptNodes(host, rawPromptText);
+            BindPeekVisibilitySync(host, wrapper, hiddenPrompts);
         }
 
         return wrapper;
@@ -604,6 +853,9 @@ internal static class DelayedCastOverlaySelectionBannerPatch
 [HarmonyPatch]
 internal static class DelayedCastHandSelectionBannerPatch
 {
+    // 记录被延迟施法压制过的常驻官方手牌提示节点，仅在下一次正常手牌选牌开始前恢复
+    private static readonly HashSet<CanvasItem> SuppressedOfficialPrompts = [];
+
     [HarmonyTargetMethods]
     public static IEnumerable<MethodBase> TargetMethods()
     {
@@ -613,6 +865,23 @@ internal static class DelayedCastHandSelectionBannerPatch
         {
             yield return m;
         }
+    }
+
+    [HarmonyPrefix]
+    public static void RestorePromptsBeforeNormalHandSelection()
+    {
+        if (DelayedCastSystem.ActivePhantomCard != null || SuppressedOfficialPrompts.Count == 0)
+            return;
+
+        foreach (CanvasItem item in SuppressedOfficialPrompts)
+        {
+            if (GodotObject.IsInstanceValid(item))
+            {
+                item.Visible = true;
+            }
+        }
+
+        SuppressedOfficialPrompts.Clear();
     }
 
     [HarmonyPostfix]
@@ -627,7 +896,6 @@ internal static class DelayedCastHandSelectionBannerPatch
             return;
 
         string promptText = DelayedCastOverlaySelectionBannerPatch.ExtractPromptText(__args);
-        // 手牌选牌时玩家需要点击底部手牌，因此横幅仍留在上方空白区
         Control? banner = DelayedCastOverlaySelectionBannerPatch.BuildAndAttachBanner(
             uiRoot,
             sourceCard,
@@ -636,16 +904,20 @@ internal static class DelayedCastHandSelectionBannerPatch
 
         if (banner != null)
         {
+            SuppressedOfficialPrompts.RemoveWhere(item => !GodotObject.IsInstanceValid(item));
+
             List<CanvasItem> hiddenPrompts =
                 DelayedCastOverlaySelectionBannerPatch.HideOfficialPromptNodes(uiRoot, promptText);
-            CleanupBannerAfterTaskAsync(__result, banner, hiddenPrompts);
+            foreach (CanvasItem item in hiddenPrompts)
+            {
+                SuppressedOfficialPrompts.Add(item);
+            }
+
+            CleanupBannerAfterTaskAsync(__result, banner);
         }
     }
 
-    private static async void CleanupBannerAfterTaskAsync(
-        Task selectionTask,
-        Control banner,
-        List<CanvasItem> hiddenPrompts)
+    private static async void CleanupBannerAfterTaskAsync(Task selectionTask, Control banner)
     {
         try
         {
@@ -653,18 +925,11 @@ internal static class DelayedCastHandSelectionBannerPatch
         }
         catch
         {
-            // 选牌取消或战斗结束时照常清理横幅并恢复原版提示
+            // 选牌取消或战斗结束时照常清理横幅
         }
         finally
         {
-            foreach (CanvasItem item in hiddenPrompts)
-            {
-                if (GodotObject.IsInstanceValid(item))
-                {
-                    item.Visible = true;
-                }
-            }
-
+            // 只移除 TCS 横幅，绝不再把原版已关闭的常驻提示设回 Visible = true
             if (GodotObject.IsInstanceValid(banner))
             {
                 banner.GetParent()?.RemoveChild(banner);

@@ -36,7 +36,7 @@ public sealed class MasterPlan : ModCardTemplate
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(6m, ValueProp.Move)
+        new BlockVar(8m, ValueProp.Move)
     ];
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
@@ -80,7 +80,8 @@ public sealed class MasterPlan : ModCardTemplate
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Block.UpgradeValueBy(2m); // 6 -> 8
+        // 8 -> 11
+        DynamicVars.Block.UpgradeValueBy(3m);
         RemoveKeyword(CardKeyword.Exhaust);   // 升级后移除【消耗】
     }
 }

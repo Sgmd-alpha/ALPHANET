@@ -1,5 +1,6 @@
 using System.Reflection;
 using ALPHANET.Characters;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -27,7 +28,7 @@ public sealed class ComfortZone : ModCardTemplate
         PortraitPath: $"{Entry.ResPath}/images/cards/{GetType().Name}.png"
     );
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => 
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(3m, ValueProp.Move),
         new RepeatVar(2),
@@ -50,9 +51,15 @@ public sealed class ComfortZone : ModCardTemplate
 
         await CreatureCmd.GainBlock(Owner!.Creature, DynamicVars.Block, cardPlay);
 
-        // 在打出时尝试寻找并消耗手牌中符合条件且稀有度最高的一张攻击牌
+        CardModel? originalCard = DelayedCastSystem.GetOriginalSourceCard(this);
+
+        // 在打出时尝试寻找并消耗手牌中符合条件且稀有度最高的一张攻击牌（排除自身、对应原牌及 TurnTheTide）
         var targetCard = PileType.Hand.GetPile(Owner)?.Cards
-            .Where(c => c.Type == CardType.Attack && c != this)
+            .Where(c =>
+                c.Type == CardType.Attack &&
+                !ReferenceEquals(c, this) &&
+                !ReferenceEquals(c, originalCard) &&
+                !IsTurnTheTide(c))
             .OrderByDescending(c => c.Rarity switch
             {
                 CardRarity.Ancient => 5,
@@ -71,15 +78,25 @@ public sealed class ComfortZone : ModCardTemplate
         {
             // 成功消耗手牌中的该卡牌，额外成长 1 次
             await CardCmd.Exhaust(choiceContext, targetCard);
-            growthToAdd++; 
+            growthToAdd++;
         }
 
         // 一次性加上所有成长并同步
-        _growthCount += growthToAdd;
-        SyncGrowthToVars();
+        AddGrowth(growthToAdd);
 
-        // 重置牌堆里【其他】的《习常惯行》
+        // 若当前执行的是《延迟施法》的幻影克隆牌，将本次成长同步回写给原始实体牌
+        if (originalCard is ComfortZone originalCz && !ReferenceEquals(originalCz, this))
+        {
+            originalCz.AddGrowth(growthToAdd);
+        }
+
+        // 重置牌堆与暂存槽里【其他】的《习常惯行》（自动豁免自身及对应的原牌）
         ResetOtherComfortZonesInPiles(this);
+    }
+
+    public static bool IsTurnTheTide(CardModel card)
+    {
+        return card.GetType().Name == "TurnTheTide";
     }
 
     // 静态判断方法，供全局 Harmony 补丁调用
@@ -93,10 +110,26 @@ public sealed class ComfortZone : ModCardTemplate
             return true;
 
         string typeName = cardType.Name;
-        if (typeName is "AlphaStrike" or "Salvage" or "Strike")
+        if (typeName is "AlphaStrike" or "Salvage" or "Strike" or "TurnTheTide")
             return true;
 
         return false;
+    }
+
+    public void AddGrowth(int delta)
+    {
+        if (delta <= 0)
+            return;
+
+        _growthCount += delta;
+        SyncGrowthToVars();
+        SyncStashedClonesInHand();
+    }
+
+    internal void CopyGrowthFrom(ComfortZone source)
+    {
+        _growthCount = source._growthCount;
+        SyncGrowthToVars();
     }
 
     public void SyncGrowthToVars()
@@ -125,10 +158,52 @@ public sealed class ComfortZone : ModCardTemplate
         SyncGrowthToVars();
     }
 
+    private void SyncStashedClonesInHand()
+    {
+        if (Owner?.PlayerCombatState == null || !CombatManager.Instance.IsInProgress)
+            return;
+
+        var handCards = PileType.Hand.GetPile(Owner)?.Cards;
+        if (handCards == null)
+            return;
+
+        foreach (var delayedCast in handCards.OfType<EventDelayedCast>())
+        {
+            if (delayedCast.StashedCard is ComfortZone stashedCz &&
+                ReferenceEquals(DelayedCastSystem.GetOriginalSourceCard(stashedCz), this))
+            {
+                stashedCz.CopyGrowthFrom(this);
+            }
+        }
+    }
+
     public static void ResetOtherComfortZonesInPiles(CardModel playedAttackCard)
     {
         var player = playedAttackCard.Owner;
-        if (player == null) return;
+        if (player?.PlayerCombatState == null || !CombatManager.Instance.IsInProgress)
+            return;
+
+        // 若触发来源是《延迟施法》的幻影克隆牌，豁免其对应的原牌及其衍生暂存克隆
+        CardModel? playedOriginal = DelayedCastSystem.GetOriginalSourceCard(playedAttackCard);
+
+        bool IsSameLineage(CardModel candidate)
+        {
+            if (ReferenceEquals(candidate, playedAttackCard))
+                return true;
+
+            if (playedOriginal != null && ReferenceEquals(candidate, playedOriginal))
+                return true;
+
+            CardModel? candidateOriginal = DelayedCastSystem.GetOriginalSourceCard(candidate);
+            if (candidateOriginal != null &&
+                (ReferenceEquals(candidateOriginal, playedAttackCard) ||
+                 (playedOriginal != null && ReferenceEquals(candidateOriginal, playedOriginal))))
+            {
+                return true;
+            }
+
+            return false;
+        }
 
         PileType[] piles = [PileType.Hand, PileType.Draw, PileType.Discard, PileType.Exhaust];
         foreach (var pileType in piles)
@@ -138,9 +213,22 @@ public sealed class ComfortZone : ModCardTemplate
 
             foreach (var card in pile.Cards)
             {
-                if (card is ComfortZone cz && !ReferenceEquals(cz, playedAttackCard))
+                if (card is ComfortZone cz && !IsSameLineage(cz))
                 {
                     cz.ResetGrowth();
+                }
+            }
+        }
+
+        // 同步检查手牌中《延迟施法》的暂存槽，防止其他非初始攻击牌漏重置暂存中的《习常惯行》
+        var hand = PileType.Hand.GetPile(player);
+        if (hand?.Cards != null)
+        {
+            foreach (var delayedCast in hand.Cards.OfType<EventDelayedCast>())
+            {
+                if (delayedCast.StashedCard is ComfortZone stashedCz && !IsSameLineage(stashedCz))
+                {
+                    stashedCz.ResetGrowth();
                 }
             }
         }

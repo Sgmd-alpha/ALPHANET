@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
@@ -9,6 +10,7 @@ using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
+using MegaCrit.Sts2.Core.Nodes.Cards;
 using STS2RitsuLib.Interop.AutoRegistration;
 using STS2RitsuLib.Scaffolding.Content;
 
@@ -32,6 +34,14 @@ public sealed class EventTheRollingYangtze : ModCardTemplate
             _disabledThisTurn = value;
         }
     }
+
+    /// <summary>
+    /// 当前是否处于“在手牌中且本回合生效”的状态（用于驱动绿色边框）
+    /// </summary>
+    public bool IsEffectActive =>
+        !_disabledThisTurn &&
+        Pile?.Type == PileType.Hand &&
+        CombatManager.Instance.IsInProgress;
 
     public EventTheRollingYangtze()
         : base(-1, CardType.Quest, CardRarity.Quest, TargetType.Self)
@@ -62,9 +72,10 @@ public sealed class EventTheRollingYangtze : ModCardTemplate
     {
         if (!IsMutable) return;
         IsDisabledThisTurn = true;
+        TheRollingYangtzeGlowSystem.RefreshForModel(this);
     }
 
-    // 玩家新回合开始（抽牌前）恢复生效状态
+    // 玩家新回合开始（抽牌前）恢复生效状态，并刷新绿色边框
     public override Task BeforeSideTurnStart(
         PlayerChoiceContext choiceContext,
         CombatSide side,
@@ -77,6 +88,7 @@ public sealed class EventTheRollingYangtze : ModCardTemplate
             IsMutable)
         {
             IsDisabledThisTurn = false;
+            TheRollingYangtzeGlowSystem.RefreshForModel(this);
         }
 
         return Task.CompletedTask;
@@ -98,7 +110,6 @@ internal static class TheRollingYangtzeTracker
     [HarmonyPrefix]
     public static void OnBeforeRemoveFromCurrentPile(CardModel __instance)
     {
-        // 先清掉这张牌可能残留的旧记录（防止从弃牌堆打出时误用旧数据）
         PendingTriggers.Remove(__instance);
 
         if (__instance.Pile?.Type != PileType.Hand)
@@ -127,13 +138,11 @@ internal static class TheRollingYangtzeTracker
 
         List<EventTheRollingYangtze>? triggeredList = null;
 
-        // 情况 A：如果此时牌已经从手牌移出（进入 Play 区），直接取 RemoveFromCurrentPile 阶段存好的记录
         if (PendingTriggers.TryGetValue(playedCard, out var cached))
         {
             PendingTriggers.Remove(playedCard);
             triggeredList = cached;
         }
-        // 情况 B：如果引擎先调 BeforeCardPlayed、后移牌，此时牌还在手牌里，直接现场扫描右侧
         else if (playedCard.Pile?.Type == PileType.Hand)
         {
             triggeredList = FindActiveYangtzeOnRight(playedCard, playedCard.Pile.Cards);
@@ -197,6 +206,7 @@ internal static class TheRollingYangtzeTracker
                 yangtze.Owner == owner)
             {
                 totalEnergy += yangtze.DynamicVars.Energy.IntValue;
+                TheRollingYangtzeGlowSystem.FlashForModel(yangtze);
             }
         }
 
@@ -204,5 +214,269 @@ internal static class TheRollingYangtzeTracker
         {
             await PlayerCmd.GainEnergy(totalEnergy, owner);
         }
+    }
+}
+
+/// <summary>
+/// 直接复用原生 NCardHighlight 着色器：仅当《滚滚长江东逝水》在手牌中且本回合生效时保持绿色描边发光
+/// </summary>
+[HarmonyPatch]
+internal static class TheRollingYangtzeGlowSystem
+{
+    // 绿色（与原版青色 playableColor(0, 0.957, 0.988) 和金色 gold(1, 0.784, 0) 明显区分）
+    private static readonly Color ActiveGreenColor = new(0.18f, 0.62f, 0.38f, 0.98f);
+    private const float ActiveShaderWidth = 0.075f;
+
+    private sealed class CardVisualState
+    {
+        public bool IsHandPile;
+    }
+
+    private sealed class HighlightState
+    {
+        public bool IsShowingGreen;
+    }
+
+    private static readonly ConditionalWeakTable<NCard, CardVisualState> CardStates = new();
+    private static readonly ConditionalWeakTable<NCardHighlight, HighlightState> HighlightStates = new();
+
+    [HarmonyPatch(typeof(NCard), nameof(NCard.UpdateVisuals), new[] { typeof(PileType), typeof(CardPreviewMode) })]
+    [HarmonyPostfix]
+    public static void SyncGlowOnUpdateVisuals(NCard __instance, PileType pileType)
+    {
+        if (__instance == null || !GodotObject.IsInstanceValid(__instance))
+            return;
+
+        CardStates.GetOrCreateValue(__instance).IsHandPile = pileType == PileType.Hand;
+
+        NCardHighlight? highlight = FindHighlight(__instance);
+        if (highlight == null)
+            return;
+
+        if (__instance.Model is EventTheRollingYangtze yangtze &&
+            pileType == PileType.Hand &&
+            yangtze.IsEffectActive)
+        {
+            EnsureGreenShown(highlight);
+        }
+        else
+        {
+            RestoreAndHideGreen(highlight, instant: pileType != PileType.Hand);
+        }
+    }
+
+    [HarmonyPatch(typeof(NCardHighlight), nameof(NCardHighlight._Ready))]
+    [HarmonyPostfix]
+    public static void SyncGlowOnHighlightReady(NCardHighlight __instance)
+    {
+        if (ShouldKeepGreen(__instance))
+        {
+            EnsureGreenShown(__instance);
+        }
+    }
+
+    // 拦截原版对不可打出牌发出的隐藏高亮指令，保持原生绿框常亮
+    [HarmonyPatch(typeof(NCardHighlight), nameof(NCardHighlight.AnimHide))]
+    [HarmonyPrefix]
+    public static bool KeepGreenOnAnimHide(NCardHighlight __instance)
+    {
+        return HandleHideIntercept(__instance);
+    }
+
+    [HarmonyPatch(typeof(NCardHighlight), nameof(NCardHighlight.AnimHideInstantly))]
+    [HarmonyPrefix]
+    public static bool KeepGreenOnAnimHideInstantly(NCardHighlight __instance)
+    {
+        return HandleHideIntercept(__instance);
+    }
+
+    [HarmonyPatch(typeof(NCardHighlight), nameof(NCardHighlight.AnimShow))]
+    [HarmonyPostfix]
+    public static void PreserveGreenColorOnShow(NCardHighlight __instance)
+    {
+        if (ShouldKeepGreen(__instance))
+        {
+            __instance.Modulate = ActiveGreenColor;
+        }
+    }
+
+    internal static void RefreshForModel(EventTheRollingYangtze card)
+    {
+        NCard? node = NCard.FindOnTable(card, PileType.Hand) ?? NCard.FindOnTable(card);
+        if (node == null || !GodotObject.IsInstanceValid(node))
+            return;
+
+        NCardHighlight? highlight = FindHighlight(node);
+        if (highlight == null)
+            return;
+
+        if (card.IsEffectActive && IsHandNode(node, card))
+        {
+            EnsureGreenShown(highlight);
+        }
+        else
+        {
+            RestoreAndHideGreen(highlight, instant: false);
+        }
+    }
+
+    /// <summary>
+    /// 触发回能时调用，可让绿框触发原生 AnimFlash 闪烁反馈
+    /// </summary>
+    internal static void FlashForModel(EventTheRollingYangtze card)
+    {
+        if (!card.IsEffectActive)
+            return;
+
+        NCard? node = NCard.FindOnTable(card, PileType.Hand);
+        if (node == null || !GodotObject.IsInstanceValid(node))
+            return;
+
+        NCardHighlight? highlight = FindHighlight(node);
+        if (highlight == null || !highlight.IsInsideTree() || EnsureShaderMaterial(highlight) == null)
+            return;
+
+        highlight.Modulate = ActiveGreenColor;
+        HighlightStates.GetOrCreateValue(highlight).IsShowingGreen = true;
+        highlight.AnimFlash();
+    }
+
+    private static bool HandleHideIntercept(NCardHighlight highlight)
+    {
+        if (ShouldKeepGreen(highlight))
+        {
+            EnsureGreenShown(highlight);
+            return false;
+        }
+
+        // 不再满足生效条件时，归还默认颜色，避免节点复用时残留绿色
+        if (HighlightStates.TryGetValue(highlight, out HighlightState? state) && state.IsShowingGreen)
+        {
+            state.IsShowingGreen = false;
+            highlight.Modulate = NCardHighlight.playableColor;
+        }
+
+        return true;
+    }
+
+    private static bool ShouldKeepGreen(NCardHighlight highlight)
+    {
+        if (highlight == null || !GodotObject.IsInstanceValid(highlight))
+            return false;
+
+        NCard? ownerCard = FindOwnerNCard(highlight);
+        if (ownerCard == null || !GodotObject.IsInstanceValid(ownerCard))
+            return false;
+
+        return ownerCard.Model is EventTheRollingYangtze yangtze &&
+               yangtze.IsEffectActive &&
+               IsHandNode(ownerCard, yangtze);
+    }
+
+    private static bool IsHandNode(NCard node, EventTheRollingYangtze card)
+    {
+        if (CardStates.TryGetValue(node, out CardVisualState? state) && state.IsHandPile)
+            return true;
+
+        return ReferenceEquals(NCard.FindOnTable(card, PileType.Hand), node);
+    }
+
+    private static void EnsureGreenShown(NCardHighlight highlight)
+    {
+        if (!GodotObject.IsInstanceValid(highlight))
+            return;
+
+        ShaderMaterial? mat = EnsureShaderMaterial(highlight);
+        if (mat == null)
+            return;
+
+        HighlightState state = HighlightStates.GetOrCreateValue(highlight);
+        highlight.Visible = true;
+        highlight.Modulate = ActiveGreenColor;
+
+        if (!highlight.IsInsideTree())
+        {
+            mat.SetShaderParameter(NCardHighlight._shaderParameterWidth, ActiveShaderWidth);
+            state.IsShowingGreen = true;
+            return;
+        }
+
+        bool tweenRunning = highlight._curTween != null &&
+                            GodotObject.IsInstanceValid(highlight._curTween) &&
+                            highlight._curTween.IsRunning();
+
+        if (!state.IsShowingGreen || (highlight.GetShaderParameter() < ActiveShaderWidth - 0.005f && !tweenRunning))
+        {
+            state.IsShowingGreen = true;
+            highlight.AnimShow();
+        }
+    }
+
+    private static void RestoreAndHideGreen(NCardHighlight highlight, bool instant)
+    {
+        if (!GodotObject.IsInstanceValid(highlight))
+            return;
+
+        if (!HighlightStates.TryGetValue(highlight, out HighlightState? state) || !state.IsShowingGreen)
+            return;
+
+        state.IsShowingGreen = false;
+        highlight.Modulate = NCardHighlight.playableColor;
+
+        if (EnsureShaderMaterial(highlight) == null)
+            return;
+
+        if (instant || !highlight.IsInsideTree())
+        {
+            highlight.AnimHideInstantly();
+        }
+        else
+        {
+            highlight.AnimHide();
+        }
+    }
+
+    private static ShaderMaterial? EnsureShaderMaterial(NCardHighlight highlight)
+    {
+        if (highlight._shaderMaterial != null)
+            return highlight._shaderMaterial;
+
+        if (highlight.Material is ShaderMaterial mat)
+        {
+            highlight._shaderMaterial = mat;
+            return mat;
+        }
+
+        return null;
+    }
+
+    private static NCard? FindOwnerNCard(Node node)
+    {
+        for (Node? cur = node.GetParent(); cur != null; cur = cur.GetParent())
+        {
+            if (cur is NCard nCard)
+                return nCard;
+        }
+        return null;
+    }
+
+    private static NCardHighlight? FindHighlight(Node root)
+    {
+        foreach (Node child in root.GetChildren())
+        {
+            if (child is NCardHighlight highlight)
+                return highlight;
+
+            if (child is NCard)
+                continue;
+
+            if (child.GetChildCount() > 0)
+            {
+                NCardHighlight? found = FindHighlight(child);
+                if (found != null)
+                    return found;
+            }
+        }
+        return null;
     }
 }

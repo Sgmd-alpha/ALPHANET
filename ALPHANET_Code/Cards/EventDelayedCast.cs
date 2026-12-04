@@ -120,6 +120,20 @@ internal static class DelayedCastSystem
 
     // 标记正在延迟释放的幻影克隆牌及其保存的 ResourceInfo（用于继承 X 费并在结束后强制移除）
     private static readonly ConditionalWeakTable<CardModel, PhantomPlayContext> PhantomPlays = new();
+    // 追踪当前正在 AutoPlay 结算中的幻影牌（供选牌界面顶部提示横幅读取来源）
+    private static readonly Stack<CardModel> ActivePhantomStack = new();
+
+    internal static CardModel? ActivePhantomCard =>
+        ActivePhantomStack.Count > 0 ? ActivePhantomStack.Peek() : null;
+    // 记录暂存/幻影克隆牌对应的原始实体牌（供成长型卡牌回写状态，且防止克隆体误重置原牌）
+    private static readonly ConditionalWeakTable<CardModel, CardModel> CloneToOriginalMap = new();
+
+    internal static CardModel? GetOriginalSourceCard(CardModel? card)
+    {
+        if (card != null && CloneToOriginalMap.TryGetValue(card, out CardModel? original))
+            return original;
+        return null;
+    }
 
     private static readonly MethodInfo? GetResultLocationMethod =
         AccessTools.Method(typeof(CardModel), "GetResultLocationForCardPlay");
@@ -316,6 +330,8 @@ internal static class DelayedCastSystem
                 CardModel? stashedClone = CreateCombatClone(playedCard, owner, combatState);
                 if (stashedClone != null)
                 {
+                    CloneToOriginalMap.Remove(stashedClone);
+                    CloneToOriginalMap.Add(stashedClone, playedCard);
                     previous = delayedCast.SwapStashedCard(stashedClone, resources, target);
                 }
 
@@ -358,6 +374,7 @@ internal static class DelayedCastSystem
                         SavedResources = previous.PreviousResources
                     });
 
+                    ActivePhantomStack.Push(phantomCard);
                     try
                     {
                         Creature? resolvedTarget = IsTargetStillValid(previous.PreviousTarget, combatState)
@@ -372,6 +389,11 @@ internal static class DelayedCastSystem
                     }
                     finally
                     {
+                        if (ActivePhantomStack.Count > 0 && ReferenceEquals(ActivePhantomStack.Peek(), phantomCard))
+                        {
+                            ActivePhantomStack.Pop();
+                        }
+
                         PhantomPlays.Remove(phantomCard);
 
                         NCard? phantomNode = NCard.FindOnTable(phantomCard, PileType.Play)
@@ -454,10 +476,10 @@ internal static class DelayedCastSystem
             "CloneCard",
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
             null,
-            new[] { typeof(CardModel) },
+            [typeof(CardModel)],
             null);
 
-        if (cloneCardMethod?.Invoke(combatState, new object[] { source }) is CardModel clonedByState &&
+        if (cloneCardMethod?.Invoke(combatState, [source]) is CardModel clonedByState &&
             !ReferenceEquals(clonedByState, source))
         {
             return clonedByState;
@@ -476,7 +498,7 @@ internal static class DelayedCastSystem
         {
             CardModel? created = createCardGeneric
                 .MakeGenericMethod(source.GetType())
-                .Invoke(combatState, new object[] { owner }) as CardModel;
+                .Invoke(combatState, [owner]) as CardModel;
 
             if (created != null)
             {
@@ -484,6 +506,10 @@ internal static class DelayedCastSystem
                 for (int i = 0; i < targetUpgrade; i++)
                 {
                     CardCmd.Upgrade(created);
+                }
+                if (created is ComfortZone createdCz && source is ComfortZone sourceCz)
+                {
+                    createdCz.CopyGrowthFrom(sourceCz);
                 }
                 return created;
             }
@@ -613,7 +639,7 @@ internal static class DelayedCastPreviewSystem
     // 直接通过引用追踪当前挂在每个 NCard 上的预览容器，不依赖 Godot 节点名
     private static readonly ConditionalWeakTable<NCard, Control> ActiveHolders = new();
 
-    [HarmonyPatch(typeof(NCard), nameof(NCard.UpdateVisuals), new[] { typeof(PileType), typeof(CardPreviewMode) })]
+    [HarmonyPatch(typeof(NCard), nameof(NCard.UpdateVisuals), [typeof(PileType), typeof(CardPreviewMode)])]
     [HarmonyPostfix]
     public static void SyncPreviewOnUpdateVisuals(NCard __instance)
     {

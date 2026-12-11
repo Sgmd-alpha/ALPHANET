@@ -57,7 +57,8 @@ public sealed class EventPeaceOfMind : ModCardTemplate
         decimal amount,
         ValueProp props,
         Creature? dealer,
-        CardModel? cardSource)
+        CardModel? cardSource,
+        DamagePreviewTiming timing)
     {
         if (Pile?.Type != PileType.Hand || Owner == null || target != Owner.Creature)
             return amount;

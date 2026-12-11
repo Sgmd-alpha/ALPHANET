@@ -507,7 +507,7 @@ public sealed class CriticalState : ModPowerTemplate
         return 1m;
     }
 
-    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+    public override decimal ModifyHpLostAfterOstyLate(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
     {
         if (target == Owner && RelicImmunityActive && !MiracleResidue.IsPlayerMainPhase)
         {

@@ -42,7 +42,7 @@ public sealed class SecondaryFusePower : ModPowerTemplate
     // ==========================================
     // 免疫一切直接生命流失（如果需要连生命流失也一并免疫）
     // ==========================================
-    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+    public override decimal ModifyHpLostAfterOstyLate(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
     {
         if (target == Owner && _isImmunityActive)
         {

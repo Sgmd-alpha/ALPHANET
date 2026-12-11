@@ -31,9 +31,9 @@ public sealed class KarmicCataclysm : ModCardTemplate
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new CalculationBaseVar(BaseDamageAmount),
-        new CalculationExtraVar(1m),
+        new ExtraDamageVar(1m),
         new CalculatedDamageVar(ValueProp.Move)
-            .WithMultiplier((card, target) => CalculateKarmaBonus())
+            .WithMultiplier((card, target) => card?.CombatState != null ? CalculateKarmaBonus() : 0m)
     ];
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
@@ -47,11 +47,11 @@ public sealed class KarmicCataclysm : ModCardTemplate
     /// </summary>
     public static decimal CalculateKarmaBonus()
     {
-        if (!CombatManager.Instance.IsInProgress)
+        if (CombatManager.Instance?.IsInProgress != true)
             return 0m;
 
         var history = CombatManager.Instance.History;
-        if (history == null)
+        if (history?.Entries == null)
             return 0m;
 
         decimal bonus = 0m;

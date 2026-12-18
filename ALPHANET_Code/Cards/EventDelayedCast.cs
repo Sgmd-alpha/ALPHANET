@@ -18,7 +18,7 @@ using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using STS2RitsuLib.Interop.AutoRegistration;
 using STS2RitsuLib.Scaffolding.Content;
-using static ALPHANET.Cards.DelayedCastSystem;
+using MegaCrit.Sts2.Core.Nodes.Combat;
 
 namespace ALPHANET.Cards;
 
@@ -121,10 +121,11 @@ internal static class DelayedCastSystem
     // 标记正在延迟释放的幻影克隆牌及其保存的 ResourceInfo（用于继承 X 费并在结束后强制移除）
     private static readonly ConditionalWeakTable<CardModel, PhantomPlayContext> PhantomPlays = new();
     // 追踪当前正在 AutoPlay 结算中的幻影牌（供选牌界面顶部提示横幅读取来源）
-    private static readonly Stack<CardModel> ActivePhantomStack = new();
+    // 仅追踪本地玩家当前正在 AutoPlay 结算中的幻影牌（用 List 按引用移除，避免多人并发交错导致栈泄漏）
+    private static readonly List<CardModel> ActiveLocalPhantomCards = [];
 
     internal static CardModel? ActivePhantomCard =>
-        ActivePhantomStack.Count > 0 ? ActivePhantomStack.Peek() : null;
+        ActiveLocalPhantomCards.Count > 0 ? ActiveLocalPhantomCards[^1] : null;
     // 记录暂存/幻影克隆牌对应的原始实体牌（供成长型卡牌回写状态，且防止克隆体误重置原牌）
     private static readonly ConditionalWeakTable<CardModel, CardModel> CloneToOriginalMap = new();
 
@@ -373,8 +374,11 @@ internal static class DelayedCastSystem
                     {
                         SavedResources = previous.PreviousResources
                     });
-
-                    ActivePhantomStack.Push(phantomCard);
+                    bool isLocalOwner = DelayedCastPreviewSystem.IsLocalPlayer(owner);
+                    if (isLocalOwner)
+                    {
+                        ActiveLocalPhantomCards.Add(phantomCard);
+                    }
                     try
                     {
                         Creature? resolvedTarget = IsTargetStillValid(previous.PreviousTarget, combatState)
@@ -389,9 +393,9 @@ internal static class DelayedCastSystem
                     }
                     finally
                     {
-                        if (ActivePhantomStack.Count > 0 && ReferenceEquals(ActivePhantomStack.Peek(), phantomCard))
+                        if (isLocalOwner)
                         {
-                            ActivePhantomStack.Pop();
+                            ActiveLocalPhantomCards.Remove(phantomCard);
                         }
 
                         PhantomPlays.Remove(phantomCard);
@@ -621,10 +625,10 @@ internal static class DelayedCastSystem
     {
         return (uint)(phase - 2) <= 2u;
     }
-
+}
 
 /// <summary>
-/// 在手牌中的《延迟施法》正上方渲染暂存牌的微缩预览（子节点挂载，自动保持边平行）
+/// 在本地玩家手牌中的《延迟施法》正上方渲染暂存牌的微缩预览（严格隔离联机缩略手牌与 NCard 对象池复用）
 /// </summary>
 [HarmonyPatch]
 internal static class DelayedCastPreviewSystem
@@ -635,36 +639,150 @@ internal static class DelayedCastPreviewSystem
     private static readonly Vector2 PreviewScale = new(0.6f, 0.6f);
 
     private static readonly MethodInfo? NCardCreateMethod = FindNCardCreateMethod();
+    private static readonly MethodInfo? LocalContextIsMeMethod = FindLocalContextIsMeMethod();
 
-    // 直接通过引用追踪当前挂在每个 NCard 上的预览容器，不依赖 Godot 节点名
+    private sealed class NodeLifecycleState
+    {
+        public bool HookedTreeSignals;
+    }
+
+    // 追踪当前挂在每个 NCard 上的预览容器，以及是否已绑定离树清理回调
     private static readonly ConditionalWeakTable<NCard, Control> ActiveHolders = new();
+    private static readonly ConditionalWeakTable<NCard, NodeLifecycleState> HookedNodes = new();
 
     [HarmonyPatch(typeof(NCard), nameof(NCard.UpdateVisuals), [typeof(PileType), typeof(CardPreviewMode)])]
     [HarmonyPostfix]
-    public static void SyncPreviewOnUpdateVisuals(NCard __instance)
+    public static void SyncPreviewOnUpdateVisuals(
+        NCard __instance,
+        [HarmonyArgument(0)] PileType pileType,
+        [HarmonyArgument(1)] CardPreviewMode previewMode)
     {
-        if (__instance?.Model is EventDelayedCast delayedCast)
+        if (__instance == null || !GodotObject.IsInstanceValid(__instance))
+            return;
+
+        // 1. 不是《延迟施法》、不在手牌、非正常预览模式、或本身就在预览容器内 -> 立刻清理可能从对象池继承的残留预览
+        if (__instance.Model is not EventDelayedCast delayedCast ||
+            pileType != PileType.Hand ||
+            previewMode != CardPreviewMode.Normal ||
+            !IsLocalPlayer(delayedCast.Owner) ||
+            IsInsidePreviewHolder(__instance))
         {
-            SyncPreviewOnNode(__instance, delayedCast, animatePopIn: false);
+            ClearAllHolders(__instance);
+            return;
         }
+
+        EnsureTreeLifecycleHooks(__instance);
+
+        // 2. 若尚未挂入场景树，先清理旧容器，等 TreeEntered 真正进入 NPlayerHand 后再补挂
+        if (!__instance.IsInsideTree())
+        {
+            ClearAllHolders(__instance);
+            return;
+        }
+
+        // 3. 屏蔽联机左上角缩略手牌、牌堆查看、图鉴、商店等非本地手牌容器
+        if (!IsInLocalPlayerHand(__instance))
+        {
+            ClearAllHolders(__instance);
+            return;
+        }
+
+        SyncPreviewOnNode(__instance, delayedCast, animatePopIn: false);
     }
 
     public static void RefreshForModel(EventDelayedCast delayedCast, bool animatePopIn)
     {
-        if (delayedCast.Pile?.Type != PileType.Hand)
+        if (delayedCast.Pile?.Type != PileType.Hand || !IsLocalPlayer(delayedCast.Owner))
             return;
 
         NCard? hostNode = NCard.FindOnTable(delayedCast, PileType.Hand);
-        if (hostNode != null && GodotObject.IsInstanceValid(hostNode))
+        if (hostNode == null || !GodotObject.IsInstanceValid(hostNode))
+            return;
+
+        if (!IsInLocalPlayerHand(hostNode) || IsInsidePreviewHolder(hostNode))
         {
-            SyncPreviewOnNode(hostNode, delayedCast, animatePopIn);
+            ClearAllHolders(hostNode);
+            return;
         }
+
+        EnsureTreeLifecycleHooks(hostNode);
+        SyncPreviewOnNode(hostNode, delayedCast, animatePopIn);
+    }
+
+    internal static bool IsLocalPlayer(Player? player)
+    {
+        if (player == null)
+            return false;
+
+        if (LocalContextIsMeMethod != null)
+        {
+            try
+            {
+                if (LocalContextIsMeMethod.Invoke(null, [player]) is bool isMe)
+                    return isMe;
+            }
+            catch
+            {
+                // 反射调用异常时退回由 NPlayerHand 场景树归属兜底
+            }
+        }
+
+        return true;
+    }
+
+    private static void EnsureTreeLifecycleHooks(NCard hostNode)
+    {
+        NodeLifecycleState state = HookedNodes.GetOrCreateValue(hostNode);
+        if (state.HookedTreeSignals)
+            return;
+
+        state.HookedTreeSignals = true;
+
+        // 只要 NCard 离开场景树（战斗结束回池、离手、销毁），立刻摘除预览容器，杜绝脏节点回池
+        hostNode.TreeExiting += () =>
+        {
+            if (GodotObject.IsInstanceValid(hostNode))
+            {
+                ClearAllHolders(hostNode);
+            }
+        };
+
+        // 若 UpdateVisuals 先于 AddChild 到 NPlayerHand 执行，则在真正进入手牌树后延迟一帧补挂预览
+        hostNode.TreeEntered += () =>
+        {
+            if (!GodotObject.IsInstanceValid(hostNode))
+                return;
+
+            Callable.From(() =>
+            {
+                if (!GodotObject.IsInstanceValid(hostNode) || !hostNode.IsInsideTree())
+                    return;
+
+                if (hostNode.Model is EventDelayedCast dc &&
+                    dc.Pile?.Type == PileType.Hand &&
+                    IsLocalPlayer(dc.Owner) &&
+                    IsInLocalPlayerHand(hostNode) &&
+                    !IsInsidePreviewHolder(hostNode))
+                {
+                    SyncPreviewOnNode(hostNode, dc, animatePopIn: false);
+                }
+                else
+                {
+                    ClearAllHolders(hostNode);
+                }
+            }).CallDeferred();
+        };
     }
 
     private static void SyncPreviewOnNode(NCard hostNode, EventDelayedCast delayedCast, bool animatePopIn)
     {
-        if (!GodotObject.IsInstanceValid(hostNode))
+        if (!GodotObject.IsInstanceValid(hostNode) ||
+            !IsInLocalPlayerHand(hostNode) ||
+            IsInsidePreviewHolder(hostNode))
+        {
+            ClearAllHolders(hostNode);
             return;
+        }
 
         CardModel? stashed = delayedCast.Pile?.Type == PileType.Hand ? delayedCast.StashedCard : null;
 
@@ -675,10 +793,9 @@ internal static class DelayedCastPreviewSystem
             existingHolder = null;
         }
 
-        // 无暂存牌或已离开手牌：立刻摘除并销毁旧预览
         if (stashed == null)
         {
-            ClearHolder(hostNode, existingHolder);
+            ClearAllHolders(hostNode);
             return;
         }
 
@@ -695,13 +812,15 @@ internal static class DelayedCastPreviewSystem
                 return;
             }
 
-            // 暂存牌已变更：先同步移出父节点再销毁，杜绝重名与重叠
-            ClearHolder(hostNode, existingHolder);
+            ClearAllHolders(hostNode);
         }
 
         NCard? previewCard = CreatePreviewNCard(stashed);
         if (previewCard == null)
             return;
+
+        // 防御性清理：确保从对象池取出的预览牌自身没有任何残留预览容器
+        ClearAllHolders(previewCard);
 
         Control holder = new Control
         {
@@ -724,6 +843,7 @@ internal static class DelayedCastPreviewSystem
         ActiveHolders.Add(hostNode, holder);
 
         previewCard.UpdateVisuals(PileType.None, CardPreviewMode.Normal);
+        ClearAllHolders(previewCard);
         DisableInputRecursively(previewCard);
 
         if (animatePopIn)
@@ -735,10 +855,29 @@ internal static class DelayedCastPreviewSystem
         }
     }
 
-    private static void ClearHolder(NCard hostNode, Control? holder)
+    private static void ClearAllHolders(NCard hostNode)
     {
-        ActiveHolders.Remove(hostNode);
+        if (!GodotObject.IsInstanceValid(hostNode))
+            return;
 
+        if (ActiveHolders.TryGetValue(hostNode, out Control? tracked))
+        {
+            ActiveHolders.Remove(hostNode);
+            DetachAndFreeHolder(hostNode, tracked);
+        }
+
+        // 兜底扫一遍直接子节点，防止任何未登记在字典里的同名残留容器漏网
+        foreach (Node child in hostNode.GetChildren())
+        {
+            if (child is Control ctrl && ctrl.Name == PreviewHolderName)
+            {
+                DetachAndFreeHolder(hostNode, ctrl);
+            }
+        }
+    }
+
+    private static void DetachAndFreeHolder(Node hostNode, Control? holder)
+    {
         if (holder == null || !GodotObject.IsInstanceValid(holder))
             return;
 
@@ -748,6 +887,26 @@ internal static class DelayedCastPreviewSystem
             hostNode.RemoveChild(holder);
         }
         holder.QueueFreeSafely();
+    }
+
+    private static bool IsInLocalPlayerHand(Node node)
+    {
+        for (Node? cur = node.GetParent(); cur != null; cur = cur.GetParent())
+        {
+            if (cur is NPlayerHand)
+                return true;
+        }
+        return false;
+    }
+
+    private static bool IsInsidePreviewHolder(Node node)
+    {
+        for (Node? cur = node.GetParent(); cur != null; cur = cur.GetParent())
+        {
+            if (cur.Name == PreviewHolderName)
+                return true;
+        }
+        return false;
     }
 
     private static NCard? CreatePreviewNCard(CardModel cardModel)
@@ -780,6 +939,17 @@ internal static class DelayedCastPreviewSystem
             .FirstOrDefault();
     }
 
+    private static MethodInfo? FindLocalContextIsMeMethod()
+    {
+        Type? localContextType = AccessTools.TypeByName("MegaCrit.Sts2.Core.Context.LocalContext");
+        return localContextType?.GetMethod(
+            "IsMe",
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static,
+            null,
+            [typeof(Player)],
+            null);
+    }
+
     private static void DisableInputRecursively(Node root)
     {
         root.SetProcessInput(false);
@@ -796,7 +966,6 @@ internal static class DelayedCastPreviewSystem
             DisableInputRecursively(child);
         }
     }
-}
 }
 
 /// <summary>
